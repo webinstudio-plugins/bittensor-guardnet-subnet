@@ -1,0 +1,30 @@
+# Reproducible Bittensor v11 Localnet (subtensor-localnet) + GuardNet Stack
+# Strictly $0 out-of-pocket — runs local Substrate chain + GuardNet simulator/validator.
+
+services:
+  subtensor-localnet:
+    image: ghcr.io/opentensor/subtensor-localnet:devnet-ready
+    container_name: guardnet-subtensor-localnet
+    ports:
+      - "9944:9944"
+      - "9933:9933"
+    environment:
+      - RUST_LOG=info
+    restart: unless-stopped
+
+  guardnet-validator-sim:
+    image: python:3.12-slim
+    container_name: guardnet-validator-sim
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      - PYTHONPATH=/app
+      - GUARDNET_NETWORK=local
+      - GUARDNET_CHAIN_ENDPOINT=ws://subtensor-localnet:9944
+    command: >
+      sh -c "pip install --no-cache-dir numpy &&
+             python scripts/simulate_incentives.py --tempos 20 --seed 202612 &&
+             python scripts/run_validator_demo.py --tempos 5"
+    depends_on:
+      - subtensor-localnet

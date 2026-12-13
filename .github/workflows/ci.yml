@@ -1,0 +1,52 @@
+name: GuardNet CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-simulate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Install project and test dependencies
+        run: uv pip install --system -e ".[dev]"
+
+      - name: Run GuardNet pytest suite
+        run: pytest -v
+
+      - name: Validate Bittensor v11 services.json manifest
+        run: |
+          python -c "
+          import json, sys
+          from guardnet.services_manifest import validate_services_manifest
+          errs = validate_services_manifest(json.load(open('services.json', encoding='utf-8')))
+          assert not errs, f'Manifest errors: {errs}'
+          print('services.json v11 schema OK')
+          "
+
+      - name: Verify 20-tempo economic simulation invariants
+        run: |
+          python scripts/simulate_incentives.py --tempos 20 --seed 202612
+          python -c "
+          import json
+          rep = json.load(open('reports/simulation_report.json', encoding='utf-8'))
+          hm = rep['headline_metrics']
+          assert hm['honest_emission_pct'] > 90.0, f'Honest emission too low: {hm}'
+          assert hm['lazy_emission_pct'] == 0.0, f'Lazy miner leaked emissions: {hm}'
+          assert hm['sybil_emission_pct'] == 0.0, f'Sybil clones leaked emissions: {hm}'
+          assert hm['honest_false_sybil_flags'] == 0.0, f'False Sybil flag on honest miner: {hm}'
+          print('20-tempo simulation invariants verified:', hm)
+          "

@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "subnet": {
+    "name": "GuardNet",
+    "netuid": 0,
+    "network": "test",
+    "mechanism_count": 2,
+    "mechanism_emission_split": {
+      "mechid_0_defensive_classifier": 0.7,
+      "mechid_1_edge_case_synthesizer": 0.3
+    },
+    "operator": "Webin Studio"
+  },
+  "services": [
+    {
+      "type": "mcp",
+      "name": "guardnet-mcp-policy-firewall",
+      "endpoint": "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/mcp",
+      "description": "Validator-aggregated defensive MCP tool-config & prompt-boundary firewall powered by GuardNet Bittensor v11 miners.",
+      "pricing": {
+        "unit": "per_scan",
+        "usd": 0.002,
+        "free_tier_testnet": true
+      }
+    },
+    {
+      "type": "openapi",
+      "name": "guardnet-rest-audit-api",
+      "endpoint": "https://webinstudio-x402-mcp-gateway.thenthenthen.workers.dev/openapi.json",
+      "description": "OpenAPI 3.1 REST endpoint for CI/CD MCP manifest compliance audits and Unicode/permission-drift scoring.",
+      "pricing": {
+        "unit": "per_scan",
+        "usd": 0.002,
+        "free_tier_testnet": true
+      }
+    }
+  ],
+  "payments": [
+    {
+      "type": "gamma",
+      "signature": "btauth/1",
+      "alpha_burn_mechanism": "Minting Gamma service credits burns GuardNet Subnet Alpha"
+    },
+    {
+      "type": "x402",
+      "network": "base",
+      "asset": "USDC",
+      "receiver": "0xBCb931F98F736BDa1896644D34Be817CDDE63887",
+      "unit_price_usdc": "0.002"
+    }
+  ],
+  "prior_work_disclosure": {
+    "note": "Webin Studio previously shipped standalone IDE security extensions (webin-mcp-guard, AgentShield) and an x402 MCP gateway. 100% of GuardNet's Bittensor v11 subnet protocol, dual-mechanism incentive engine, metamorphic challenge generator, Yuma simulator, and testnet deployment code is freshly authored for the 2026 Bittensor Global Hackathon."
+  }
+}

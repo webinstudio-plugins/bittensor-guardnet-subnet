@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bittensor-guardnet"
+version = "0.1.0"
+description = "GuardNet: Decentralized Defensive AI-Agent & MCP Policy Classification Subnet for Bittensor v11"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [
+    { name = "Webin Studio", email = "thenthenthen@naver.com" }
+]
+keywords = [
+    "bittensor",
+    "subnet",
+    "ai-safety",
+    "mcp",
+    "yuma-consensus",
+    "incentive-mechanism",
+    "x402",
+    "gamma"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+bittensor = [
+    "bittensor>=11.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+guardnet-simulate = "scripts.simulate_incentives:main"
+guardnet-validator-demo = "scripts.run_validator_demo:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["guardnet", "scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
