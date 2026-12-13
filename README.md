@@ -6,6 +6,26 @@
 
 **GuardNet** is Webin Studio's **Track 1: Build a Subnet** submission for the **2026 Bittensor Global Hackathon**. It implements a strictly defensive, zero-out-of-pocket Bittensor v11 dual-mechanism subnet that continuously hardens AI-agent prompt boundaries and Model Context Protocol (MCP) tool configurations through calibrated multi-miner competition and co-evolutionary synthetic edge-case benchmarking.
 
+- **Live Interactive Dashboard:** https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/dashboard/
+- **Live Bittensor v11 `services.json`:** https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/services.json
+- **1080p Walkthrough Video:** [`demo/guardnet_demo_1080p.mp4`](demo/guardnet_demo_1080p.mp4) ([Direct Web Playback](https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/demo/guardnet_demo_1080p.mp4))
+- **Judge & HackQuest Dossier:** [`HACKQUEST_SUBMISSION.md`](HACKQUEST_SUBMISSION.md) · [`MECHANISM.md`](MECHANISM.md) · [`TESTNET_DEPLOY.md`](TESTNET_DEPLOY.md)
+
+---
+
+## Live Dashboard Showcase & 1080p Walkthrough
+
+> **Watch the 68-second 1080p Subtitled Walkthrough:** [`demo/guardnet_demo_1080p.mp4`](demo/guardnet_demo_1080p.mp4) ([Play on GitHub Pages](https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/demo/guardnet_demo_1080p.mp4))
+
+### 1. Hero KPIs & Dual-Mechanism 70/30 Overview (`99.25%` Honest Share, `0.00%` Sybil/Lazy)
+![GuardNet Overview — Hero KPIs and Dual-Mechanism 70/30 Split](demo/01_guardnet_overview_1920x1080.png)
+
+### 2. 20-Tempo Yuma Emission Curves, Drand Dividends & Residual-Cosine (`0.9999`) Anti-Sybil Telemetry
+![GuardNet 20-Tempo Yuma Curves and Anti-Sybil Telemetry](demo/02_sybil_yuma_curves_1920x1080.png)
+
+### 3. Live Interactive Defensive Firewall Sandbox & Gamma (`btauth/1`) + x402 Alpha-Burn Calculator
+![GuardNet Interactive Firewall Sandbox and Gamma x402 Economics](demo/03_gamma_x402_sandbox_1920x1080.png)
+
 ---
 
 ## Architecture Overview
@@ -84,7 +104,7 @@ uv venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
 uv pip install -e ".[dev]"
 
-# 2. Run full unit & anti-gaming test suite (36+ tests)
+# 2. Run full unit & anti-gaming test suite (41 tests)
 pytest -v
 
 # 3. Reproduce the 20-tempo multi-validator Yuma tournament
@@ -134,5 +154,8 @@ GuardNet is an exclusively **defensive** AI-safety & configuration-compliance be
 - `guardnet/validator.py` — Async validator loop & JSON telemetry exporter
 - `guardnet/services_manifest.py` & `services.json` — Bittensor v11 `set_service` manifest & Gamma/x402 Alpha-burn calculator
 - `scripts/simulate_incentives.py` — Reproducible 20-tempo tournament generator
+- `scripts/generate_demo_media.py` — Headless Playwright + ffmpeg pipeline generating 1080p PNGs & walkthrough MP4
 - `dashboard/index.html` — Zero-cost interactive static visualization & sandbox dashboard
-- `tests/` — Comprehensive `pytest` suite covering protocol, challenges, anti-gaming, Yuma consensus, miners, manifest, and end-to-end simulation
+- `demo/` — 3 Hi-DPI `1920×1080` showcase screenshots + `guardnet_demo_1080p.mp4` walkthrough video
+- `HACKQUEST_SUBMISSION.md` — Complete judge-ready Track 1 HackQuest submission dossier
+- `tests/` — Comprehensive `pytest` suite (41 tests) covering protocol, challenges, anti-gaming, Yuma consensus, miners, manifest, and end-to-end simulation
