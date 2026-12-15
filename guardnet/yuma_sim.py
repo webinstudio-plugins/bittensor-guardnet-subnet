@@ -1,8 +1,10 @@
 """Bittensor v11 Yuma Consensus & Multi-Mechanism Emission Simulator.
 
-Implements stake-weighted consensus clipping (``kappa`` threshold), EMA bond
-accumulation, validator dividends, and multi-mechanism emission splitting
-(``mechid 0`` 70% + ``mechid 1`` 30%) while enforcing the Bittensor v11 invariant:
+Implements stake-weighted consensus clipping (``kappa`` threshold), Bittensor Yuma
+trust & consensus-sigmoid gating (suppressing colluding minority validators),
+EMA bond accumulation with Yuma2 out-of-consensus penalty, validator dividends,
+and multi-mechanism emission splitting (``mechid 0`` 70% + ``mechid 1`` 30%)
+while enforcing the Bittensor v11 invariant:
 ``max_allowed_uids * mechanism_count <= 256``.
 """
 
@@ -23,6 +25,8 @@ class MechanismConsensusResult:
     validator_trust: np.ndarray    # shape (V,)
     validator_dividends: np.ndarray  # shape (V,), sums to 1 (or 0 if all zero)
     bonds: np.ndarray              # shape (V, N)
+    miner_trust: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.float64))
+    consensus_sigmoid: np.ndarray = field(default_factory=lambda: np.array([], dtype=np.float64))
 
 
 @dataclass
@@ -71,7 +75,6 @@ def stake_weighted_consensus(
 
     for j in range(n_miners):
         col = w_norm[:, j]
-        # Sort descending by weight; accumulate stake until reaching kappa
         order = np.argsort(-col, kind="mergesort")
         cum_stake = 0.0
         chosen = 0.0
@@ -85,7 +88,7 @@ def stake_weighted_consensus(
 
 
 class MultiMechanismYumaSimulator:
-    """Stateful multi-mechanism Yuma Consensus simulator for Bittensor v11 subnets."""
+    """Stateful multi-mechanism Yuma2 Consensus simulator for Bittensor v11 subnets."""
 
     def __init__(
         self,
@@ -95,6 +98,8 @@ class MultiMechanismYumaSimulator:
         kappa: float = 0.50,
         bond_alpha: float = 0.20,
         max_allowed_uids: int = 128,
+        consensus_rho: float = 10.0,
+        bonds_penalty: float = 0.80,
     ) -> None:
         splits = mechanism_splits or {0: 0.70, 1: 0.30}
         mech_count = len(splits)
@@ -116,6 +121,8 @@ class MultiMechanismYumaSimulator:
         self.kappa = kappa
         self.bond_alpha = bond_alpha
         self.max_allowed_uids = max_allowed_uids
+        self.consensus_rho = consensus_rho
+        self.bonds_penalty = float(np.clip(bonds_penalty, 0.0, 1.0))
 
         # Independent bond matrix per mechanism (v11 multi-mechanism property)
         self._bonds: dict[int, np.ndarray] = {
@@ -129,7 +136,7 @@ class MultiMechanismYumaSimulator:
         weights: np.ndarray,
         stakes: np.ndarray,
     ) -> MechanismConsensusResult:
-        """Run one Yuma Consensus epoch for a single ``mechid``."""
+        """Run one Yuma2 Consensus epoch for a single ``mechid``."""
         w_norm = _normalize_rows(weights)
         s_norm = _normalize_vec(stakes)
         if w_norm.shape != (self.num_validators, self.num_miners):
@@ -145,19 +152,29 @@ class MultiMechanismYumaSimulator:
         consensus = stake_weighted_consensus(w_norm, s_norm, kappa=self.kappa)
         clipped = np.minimum(w_norm, consensus[np.newaxis, :])
 
-        # Miner incentive I_j proportional to stake-weighted clipped weight
-        raw_incentive = s_norm @ clipped
+        # Miner trust T_j = fraction of stake assigning positive weight to miner j
+        miner_trust = s_norm @ (w_norm > 1e-9).astype(np.float64)
+        # Smooth Bittensor Yuma consensus sigmoid gate suppressing minority-backed miners
+        consensus_sig = 1.0 / (1.0 + np.exp(-self.consensus_rho * (miner_trust - self.kappa)))
+
+        # Miner incentive I_j proportional to stake-weighted clipped weight * consensus sigmoid
+        raw_rank = s_norm @ clipped
+        raw_incentive = raw_rank * consensus_sig
         incentives = _normalize_vec(raw_incentive)
 
         # Validator trust = fraction of validator's weight surviving consensus clipping
         validator_trust = clipped.sum(axis=1)
 
-        # Instantaneous bond allocation Delta B_ij = (S_i * W_clipped_ij) / sum_k (S_k * W_clipped_kj)
-        weighted_clipped = s_norm[:, np.newaxis] * clipped
-        col_sums = weighted_clipped.sum(axis=0, keepdims=True)
-        delta_bonds = np.zeros_like(weighted_clipped)
+        # Yuma2 bond weights: heavily penalize out-of-consensus excess weights (collusion / weight copying)
+        # W_bond_ij = clipped_ij * (1 - bonds_penalty * (1 - validator_trust_i))
+        trust_factor = 1.0 - self.bonds_penalty * (1.0 - validator_trust)
+        bond_weights = clipped * trust_factor[:, np.newaxis]
+
+        weighted_bonds = s_norm[:, np.newaxis] * bond_weights
+        col_sums = weighted_bonds.sum(axis=0, keepdims=True)
+        delta_bonds = np.zeros_like(weighted_bonds)
         nz = col_sums[0, :] > 0.0
-        delta_bonds[:, nz] = weighted_clipped[:, nz] / col_sums[:, nz]
+        delta_bonds[:, nz] = weighted_bonds[:, nz] / col_sums[:, nz]
 
         prev_bonds = self._bonds[mechid]
         if float(prev_bonds.sum()) == 0.0:
@@ -178,6 +195,8 @@ class MultiMechanismYumaSimulator:
             validator_trust=validator_trust,
             validator_dividends=dividends,
             bonds=new_bonds.copy(),
+            miner_trust=miner_trust,
+            consensus_sigmoid=consensus_sig,
         )
 
     def step_epoch(

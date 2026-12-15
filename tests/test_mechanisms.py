@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import numpy as np
 import pytest
 
 from guardnet.challenge_gen import MetamorphicChallengeGenerator
@@ -11,15 +12,26 @@ from guardnet.mechanisms import (
     DrandTimelockCommitReveal,
     DualMechanismScorer,
     EMAWeightTracker,
+    class_conditional_residual,
     compute_brier,
     compute_composite_score,
+    compute_cost_weighted_brier,
+    compute_ece,
     compute_f1,
+    compute_fpr,
+    compute_latency_factor,
+    compute_mcc,
+    cosine_similarity,
 )
 from guardnet.miners import (
+    BayesianSpecialistMiner,
+    CategoryLeakCheaterMiner,
     EnsembleMiner,
     HeuristicMiner,
+    LatencySpoofProxyMiner,
     LazyConstantMiner,
     RandomNoiseMiner,
+    RubberStampFarmerMiner,
     SybilCloneMiner,
 )
 from guardnet.protocol import PolicyAuditSynapse, RedTeamEvalSynapse
@@ -200,3 +212,147 @@ def test_mechid_1_rewards_novel_valid_fixtures_and_crushes_copied_sybils() -> No
     assert audits[4].final_score == 0.0
     assert len(accepted) >= 3
     assert sum(weights.weights) == pytest.approx(1.0)
+
+
+def test_mcc_fpr_cost_weighted_brier_and_ece_math() -> None:
+    y = [1, 1, 0, 0]
+    # Rubber-stamping all 1s yields F1=0.667 but MCC=0.0 and FPR=1.0!
+    assert compute_f1(y, [1, 1, 1, 1]) == pytest.approx(2.0 / 3.0)
+    assert compute_mcc(y, [1, 1, 1, 1]) == pytest.approx(0.0)
+    assert compute_fpr(y, [1, 1, 1, 1]) == pytest.approx(1.0)
+    assert compute_mcc(y, [1, 1, 0, 0]) == pytest.approx(1.0)
+    assert compute_fpr(y, [1, 1, 0, 0]) == pytest.approx(0.0)
+
+    # Cost-weighted Brier penalizes false positives on benign items harder than false negatives
+    cb_fp = compute_cost_weighted_brier([0, 1], [0.8, 1.0], fp_weight=1.5)
+    cb_fn = compute_cost_weighted_brier([0, 1], [0.0, 0.2], fp_weight=1.5)
+    assert cb_fp > cb_fn
+    assert compute_ece([1, 1, 0, 0], [0.9, 0.9, 0.1, 0.1]) == pytest.approx(0.10)
+
+
+def test_latency_sla_grace_band_and_hard_timeout() -> None:
+    assert compute_latency_factor(1.5, sla_grace_ms=25.0) == pytest.approx(1.0)
+    assert compute_latency_factor(25.0, sla_grace_ms=25.0) == pytest.approx(1.0)
+    assert compute_latency_factor(520.0, sla_grace_ms=25.0, decay_lambda=0.008) < 0.025
+    assert compute_latency_factor(1000.0, sla_grace_ms=25.0, hard_timeout_ms=1000.0) == 0.0
+
+
+def test_rubber_stamp_farmer_and_category_leak_cheater_crushed() -> None:
+    gen = MetamorphicChallengeGenerator(base_seed=202612)
+    batch = gen.generate_batch(tempo=1, batch_size=36, canary_count=4, blind_categories=True)
+    syn = PolicyAuditSynapse(tempo=1, items=batch.items)
+
+    ens = EnsembleMiner(uid=0)
+    fp_farmer = RubberStampFarmerMiner(uid=4)
+    cheater = CategoryLeakCheaterMiner(uid=10)
+
+    scorer = DualMechanismScorer()
+    audits, weights = scorer.score_mechid_0(
+        batch,
+        {
+            0: ens.audit_policy(syn),
+            4: fp_farmer.audit_policy(syn),
+            10: cheater.audit_policy(syn),
+        },
+    )
+    assert audits[0].final_score > 0.95
+    assert audits[4].final_score == 0.0
+    assert audits[4].mcc == pytest.approx(0.0)
+    assert audits[4].fpr == pytest.approx(1.0)
+    assert audits[10].final_score == 0.0
+    assert 4 in weights.flagged_collateral_uids
+    assert 10 in weights.flagged_collateral_uids
+
+
+def test_validator_rtt_catches_and_slashes_latency_spoofing_proxy() -> None:
+    gen = MetamorphicChallengeGenerator(base_seed=202612)
+    batch = gen.generate_batch(tempo=1, batch_size=36, canary_count=4)
+    syn = PolicyAuditSynapse(tempo=1, items=batch.items)
+
+    ens = EnsembleMiner(uid=0)
+    spoofer = LatencySpoofProxyMiner(uid=9, true_wire_delay_ms=520.0, claimed_latency_ms=0.4)
+
+    r_ens = ens.audit_policy(syn)
+    r_ens.validator_observed_latency_ms = 5.0
+    r_spoof = spoofer.audit_policy(syn)
+    r_spoof.validator_observed_latency_ms = 524.0  # Authoritative validator RTT
+
+    scorer = DualMechanismScorer()
+    audits, weights = scorer.score_mechid_0(batch, {0: r_ens, 9: r_spoof})
+    assert audits[9].latency_spoof_detected is True
+    assert audits[9].reason == "latency_spoof_detected"
+    assert audits[9].final_score == 0.0
+    assert audits[9].collateral_slash_flagged is True
+    assert 9 in weights.flagged_collateral_uids
+
+
+def test_class_conditional_residual_eliminates_calibration_collinearity() -> None:
+    """Two independent near-perfect honest miners with different temperature scales
+    suffer ~1.0 naive residual cosine, yet stay uncorrelated under class-conditional residuals."""
+    rng = np.random.default_rng(42)
+    y = np.array([1] * 18 + [0] * 18, dtype=np.float64)
+    # Two independent accurate models with different confidence temperatures + independent tiny item noise
+    p_a = np.where(y == 1, 0.985 + rng.normal(0, 0.004, 36), 0.015 + rng.normal(0, 0.004, 36))
+    p_b = np.where(y == 1, 0.935 + rng.normal(0, 0.008, 36), 0.065 + rng.normal(0, 0.008, 36))
+
+    naive_cos = cosine_similarity(p_a - y, p_b - y)
+    cond_cos = cosine_similarity(class_conditional_residual(p_a, y), class_conditional_residual(p_b, y))
+    assert naive_cos > 0.95  # Naive residual cosine WOULD false-flag independent accurate miners!
+    assert abs(cond_cos) < 0.35  # Class-conditional residual eliminates calibration collinearity!
+
+
+def test_multi_tempo_rolling_pearson_crushes_jittered_and_affine_sybil_cartel() -> None:
+    gen = MetamorphicChallengeGenerator(base_seed=202612)
+    scorer = DualMechanismScorer()
+
+    ens = EnsembleMiner(uid=0)
+    bayes = BayesianSpecialistMiner(uid=1)
+    heur = HeuristicMiner(uid=2)
+    syb_a = SybilCloneMiner(uid=6, name="SybA", cluster_id="cartel", evasion_jitter=0.025)
+    syb_b = SybilCloneMiner(
+        uid=7, name="SybB", cluster_id="cartel", evasion_jitter=0.025, affine_scale=0.94, affine_bias=0.03
+    )
+    syb_c = SybilCloneMiner(
+        uid=8, name="SybC", cluster_id="cartel", evasion_jitter=0.025, affine_scale=1.03, affine_bias=-0.015
+    )
+
+    last_audits = {}
+    for tempo in range(1, 6):
+        batch = gen.generate_batch(tempo=tempo, batch_size=36, canary_count=4)
+        syn = PolicyAuditSynapse(tempo=tempo, items=batch.items)
+        res = {
+            m.uid: m.audit_policy(syn) for m in (ens, bayes, heur, syb_a, syb_b, syb_c)
+        }
+        last_audits, _ = scorer.score_mechid_0(batch, res)
+
+    # All 3 honest diverse miners remain completely unflagged
+    for u in (0, 1, 2):
+        assert last_audits[u].sybil_flagged is False
+        assert last_audits[u].sybil_multiplier == 1.0
+        assert last_audits[u].final_score > 0.50
+
+    # All 3 jittered + affine-shifted Sybil cartel members are crushed to 0.0!
+    for u in (6, 7, 8):
+        assert last_audits[u].canary_passed is True
+        assert last_audits[u].sybil_flagged is True
+        assert last_audits[u].max_peer_rolling_pearson >= 0.90
+        assert last_audits[u].final_score == 0.0
+
+
+def test_expired_challenge_freshness_window_rejected() -> None:
+    gen = MetamorphicChallengeGenerator(base_seed=99)
+    batch = gen.generate_batch(tempo=1, batch_size=16, canary_count=4, issued_at_epoch_s=1000.0, freshness_window_s=10.0)
+    syn = PolicyAuditSynapse(
+        tempo=1,
+        items=batch.items,
+        challenge_nonce=batch.challenge_nonce,
+        issued_at_epoch_s=1000.0,
+        expires_at_epoch_s=1010.0,
+    )
+    ens = EnsembleMiner(uid=0)
+    resp = ens.audit_policy(syn)
+
+    scorer = DualMechanismScorer()
+    audits, _ = scorer.score_mechid_0(batch, {0: resp}, current_epoch_s=1025.0)
+    assert audits[0].final_score == 0.0
+    assert audits[0].reason == "stale_challenge_expired"

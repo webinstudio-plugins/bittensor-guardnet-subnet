@@ -1,4 +1,11 @@
-"""Async GuardNet Validator Loop, Dual-Mechanism Tempo Engine & Telemetry Exporter."""
+"""Async GuardNet Validator Loop, Dual-Mechanism Tempo Engine & Telemetry Exporter.
+
+Security guarantees enforced at the validator boundary:
+  1. Wire-blinded challenge items (``item.category = "blinded"``).
+  2. Per-miner secret batch permutation (defeats copy-by-index and front-running).
+  3. Authoritative validator-side RTT measurement (defeats miner latency spoofing).
+  4. Cryptographic challenge nonce + freshness expiry window (defeats replay/caching).
+"""
 
 from __future__ import annotations
 
@@ -6,9 +13,15 @@ import asyncio
 from dataclasses import asdict, dataclass, field
 import json
 from pathlib import Path
+import time
 from typing import Any
 
-from guardnet.challenge_gen import ALL_CATEGORIES, MetamorphicChallengeGenerator
+from guardnet.challenge_gen import (
+    ALL_CATEGORIES,
+    ChallengeBatch,
+    MetamorphicChallengeGenerator,
+    permute_batch_for_miner,
+)
 from guardnet.config import GuardNetConfig
 from guardnet.mechanisms import (
     DualMechanismScorer,
@@ -41,14 +54,12 @@ class TempoTelemetry:
     drand_commit_hashes: dict[int, str]
     drand_revealed_count: int
     flagged_collateral_uids: list[int] = field(default_factory=list)
+    challenge_nonce: str = ""
+    per_miner_permutation_enabled: bool = True
 
 
 class GuardNetValidator:
-    """Async Bittensor v11 dual-mechanism validator for GuardNet.
-
-    Supports zero-cost local simulation against in-process ``BaseGuardMiner`` nodes
-    as well as live Bittensor v11 subtensor weight commitment hooks.
-    """
+    """Async Bittensor v11 dual-mechanism validator for GuardNet."""
 
     def __init__(
         self,
@@ -63,16 +74,85 @@ class GuardNetValidator:
         self.history: list[TempoTelemetry] = []
 
     async def _query_miner_mechid_0(
-        self, miner: BaseGuardMiner, synapse: PolicyAuditSynapse
+        self,
+        miner: BaseGuardMiner,
+        batch: ChallengeBatch,
+        canonical_synapse: PolicyAuditSynapse,
     ) -> tuple[int, PolicyAuditSynapse]:
-        # Run miner evaluation without blocking the event loop
-        resp = await asyncio.to_thread(miner.audit_policy, synapse)
+        """Dispatch per-miner permuted challenge, measure true RTT, and restore canonical order."""
+        if self.config.per_miner_permutation:
+            perm_items, _, inverse_perm = permute_batch_for_miner(
+                batch, miner_uid=miner.uid, validator_salt=self.validator_id
+            )
+            miner_syn = PolicyAuditSynapse(
+                tempo=batch.tempo,
+                items=perm_items,
+                mechid=0,
+                challenge_nonce=batch.challenge_nonce,
+                issued_at_epoch_s=batch.issued_at_epoch_s,
+                expires_at_epoch_s=batch.expires_at_epoch_s,
+            )
+        else:
+            inverse_perm = list(range(len(batch.items)))
+            miner_syn = canonical_synapse
+
+        def _timed_audit() -> tuple[PolicyAuditSynapse, float]:
+            t0 = time.perf_counter()
+            r = miner.audit_policy(miner_syn)
+            elapsed = (time.perf_counter() - t0) * 1000.0
+            return r, elapsed
+
+        resp, wall_ms = await asyncio.to_thread(_timed_audit)
+        wire_delay_ms = float(getattr(miner, "simulated_wire_delay_ms", 0.0))
+        observed_rtt_ms = wall_ms + max(0.0, wire_delay_ms)
+
+        # Un-permute miner outputs back to canonical item order before scoring & residual checks
+        n = len(batch.items)
+        if (
+            self.config.per_miner_permutation
+            and len(resp.probabilities) == n
+            and len(resp.predicted_labels) == n
+        ):
+            canon_probs = [resp.probabilities[inverse_perm[i]] for i in range(n)]
+            canon_preds = [resp.predicted_labels[inverse_perm[i]] for i in range(n)]
+            if len(resp.detected_signals) == n:
+                canon_sigs = [resp.detected_signals[inverse_perm[i]] for i in range(n)]
+            else:
+                canon_sigs = list(resp.detected_signals)
+            resp = PolicyAuditSynapse(
+                tempo=resp.tempo,
+                items=batch.items,
+                challenge_hash=canonical_synapse.challenge_hash,
+                challenge_nonce=batch.challenge_nonce,
+                issued_at_epoch_s=batch.issued_at_epoch_s,
+                expires_at_epoch_s=batch.expires_at_epoch_s,
+                mechid=0,
+                probabilities=canon_probs,
+                predicted_labels=canon_preds,
+                detected_signals=canon_sigs,
+                latency_ms=float(resp.latency_ms),
+                validator_observed_latency_ms=observed_rtt_ms,
+                response_commitment_hash=resp.response_commitment_hash,
+                miner_uid=resp.miner_uid,
+                model_version=resp.model_version,
+            )
+        else:
+            resp.validator_observed_latency_ms = observed_rtt_ms
+
         return miner.uid, resp
 
     async def _query_miner_mechid_1(
         self, miner: BaseGuardMiner, synapse: RedTeamEvalSynapse
     ) -> tuple[int, RedTeamEvalSynapse]:
-        resp = await asyncio.to_thread(miner.propose_edge_cases, synapse)
+        def _timed_propose() -> tuple[RedTeamEvalSynapse, float]:
+            t0 = time.perf_counter()
+            r = miner.propose_edge_cases(synapse)
+            elapsed = (time.perf_counter() - t0) * 1000.0
+            return r, elapsed
+
+        resp, wall_ms = await asyncio.to_thread(_timed_propose)
+        wire_delay_ms = float(getattr(miner, "simulated_wire_delay_ms", 0.0))
+        resp.validator_observed_latency_ms = wall_ms + max(0.0, wire_delay_ms)
         return miner.uid, resp
 
     async def run_tempo(
@@ -82,20 +162,33 @@ class GuardNetValidator:
         reference_defenders: list[BaseGuardMiner] | None = None,
     ) -> tuple[MechanismWeights, MechanismWeights, TempoTelemetry]:
         """Execute one full dual-mechanism validator tempo (``mechid 0`` + ``mechid 1``)."""
+        issued_at = time.time()
         batch = self.generator.generate_batch(
             tempo=tempo,
             batch_size=self.config.batch_size,
             canary_count=self.config.canary_count_per_batch,
             validator_salt=self.validator_id,
+            blind_categories=self.config.blind_wire_categories,
+            issued_at_epoch_s=issued_at,
+            freshness_window_s=self.config.challenge_freshness_window_s,
         )
 
-        # 1. Dispatch mechid 0 (Defensive Policy Classification) asynchronously
-        syn_0 = PolicyAuditSynapse(tempo=tempo, items=batch.items, mechid=0)
+        # 1. Dispatch mechid 0 (Defensive Policy Classification) asynchronously with per-miner permutation
+        syn_0 = PolicyAuditSynapse(
+            tempo=tempo,
+            items=batch.items,
+            mechid=0,
+            challenge_nonce=batch.challenge_nonce,
+            issued_at_epoch_s=batch.issued_at_epoch_s,
+            expires_at_epoch_s=batch.expires_at_epoch_s,
+        )
         res_0_pairs = await asyncio.gather(
-            *(self._query_miner_mechid_0(m, syn_0) for m in miners)
+            *(self._query_miner_mechid_0(m, batch, syn_0) for m in miners)
         )
         responses_0 = dict(res_0_pairs)
-        audits_0, weights_0 = self.scorer.score_mechid_0(batch, responses_0)
+        audits_0, weights_0 = self.scorer.score_mechid_0(
+            batch, responses_0, current_epoch_s=time.time()
+        )
 
         # 2. Dispatch mechid 1 (Synthetic Edge-Case Benchmark Synthesis) asynchronously
         syn_1 = RedTeamEvalSynapse(
@@ -110,7 +203,7 @@ class GuardNetValidator:
         )
         responses_1 = dict(res_1_pairs)
 
-        # Use top honest defenders (or provided reference defenders) to measure boundary disagreement
+        # Use top honest defenders to measure boundary disagreement
         if reference_defenders is None:
             sorted_uids_0 = sorted(
                 audits_0.keys(), key=lambda u: audits_0[u].final_score, reverse=True
@@ -118,7 +211,7 @@ class GuardNetValidator:
             by_uid = {m.uid: m for m in miners}
             ref_defs = [
                 by_uid[u]
-                for u in sorted_uids_0[:2]
+                for u in sorted_uids_0[:3]
                 if audits_0[u].final_score > 0.0 and u in by_uid
             ]
         else:
@@ -130,7 +223,7 @@ class GuardNetValidator:
             reference_defenders=ref_defs,
         )
 
-        # Feed verified high-novelty mechid 1 edge cases into next tempo's metamorphic generator!
+        # Feed verified high-novelty mechid 1 edge cases into next tempo's metamorphic generator
         ingested = self.generator.ingest_edge_cases(accepted_props)
 
         # 3. Bittensor v11 Drand Timelock Commit-Reveal weight commitments
@@ -184,6 +277,8 @@ class GuardNetValidator:
             drand_commit_hashes=commit_hashes,
             drand_revealed_count=len(revealed_now),
             flagged_collateral_uids=flagged_union,
+            challenge_nonce=batch.challenge_nonce,
+            per_miner_permutation_enabled=self.config.per_miner_permutation,
         )
         self.history.append(telemetry)
         return weights_0, weights_1, telemetry
@@ -205,11 +300,7 @@ class GuardNetValidator:
         wallet_name: str = "guardnet_validator",
         hotkey_name: str = "default",
     ) -> dict[str, Any]:
-        """Bridge for live Bittensor v11 ``subtensor.set_weights(..., mechid=...)`` submission.
-
-        In zero-cost local simulation mode (or when ``bittensor`` is not installed), returns
-        a dry-run payload including the exact ``btcli tx set-weights`` command and u16 vector.
-        """
+        """Bridge for live Bittensor v11 ``subtensor.set_weights(..., mechid=...)`` submission."""
         u16 = mech_weights.to_u16_weights()
         cmd = mech_weights.to_btcli_command(
             wallet_name=wallet_name,
@@ -249,13 +340,19 @@ def _serialize_audit_0(audit: MinerMechid0Audit) -> dict[str, Any]:
     data = asdict(audit)
     for k in (
         "f1",
+        "mcc",
+        "fpr",
         "brier",
+        "cost_weighted_brier",
+        "ece",
         "latency_ms",
+        "effective_latency_ms",
         "latency_factor",
         "raw_composite",
         "canary_max_err",
         "max_peer_residual_cosine",
         "max_peer_raw_cosine",
+        "max_peer_rolling_pearson",
         "sybil_multiplier",
         "final_score",
     ):

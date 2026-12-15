@@ -14,13 +14,14 @@
 | **Hackathon Track** | **Track 1: Build a Subnet** (2026 Bittensor Global Hackathon) |
 | **Builder / Team** | **Webin Studio** (`webinstudio-plugins` · `support@webinstudio.co.kr`) |
 | **Public GitHub Repository** | https://github.com/webinstudio-plugins/bittensor-guardnet-subnet |
-| **Live Interactive Dashboard** | https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/dashboard/ |
+| **Live Interactive Dashboard** | https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/ (also `/dashboard/`) |
+| **Live 50-Epoch Exported JSON** | https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/reports/simulation_report.json |
 | **Live Bittensor v11 `services.json`** | https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/services.json |
 | **1080p Demo Walkthrough Video** | https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/demo/guardnet_demo_1080p.mp4 ([GitHub blob](https://github.com/webinstudio-plugins/bittensor-guardnet-subnet/blob/main/demo/guardnet_demo_1080p.mp4)) |
 | **Mechanism Specification** | https://github.com/webinstudio-plugins/bittensor-guardnet-subnet/blob/main/MECHANISM.md |
 | **Testnet / Localnet Runbook** | https://github.com/webinstudio-plugins/bittensor-guardnet-subnet/blob/main/TESTNET_DEPLOY.md |
 | **License** | MIT (`LICENSE`) |
-| **Verification Status** | `41/41 pytest PASS` · GitHub Actions `GuardNet CI` GREEN · Deterministic 20-Tempo Yuma Simulation Verified |
+| **Verification Status** | `57/57 pytest PASS` · GitHub Actions `GuardNet CI` GREEN · Deterministic 50-Epoch, 5-Validator, 10-Miner Adversarial Yuma2 Proof (`99.95%` Honest TAO, `0.05%` All 7 Adversaries, `0` False Sybil Flags) |
 
 ---
 

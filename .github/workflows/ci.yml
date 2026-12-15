@@ -24,29 +24,37 @@ jobs:
       - name: Install project and test dependencies
         run: uv pip install --system -e ".[dev]"
 
-      - name: Run GuardNet pytest suite
+      - name: Run GuardNet pytest suite (57 unit, game-theory & adversarial tests)
         run: pytest -v
 
       - name: Validate Bittensor v11 services.json manifest
         run: |
           python -c "
-          import json, sys
+          import json
           from guardnet.services_manifest import validate_services_manifest
           errs = validate_services_manifest(json.load(open('services.json', encoding='utf-8')))
           assert not errs, f'Manifest errors: {errs}'
           print('services.json v11 schema OK')
           "
 
-      - name: Verify 20-tempo economic simulation invariants
+      - name: Verify 50-epoch adversarial economic simulation invariants
         run: |
-          python scripts/simulate_incentives.py --tempos 20 --seed 202612
+          python scripts/simulate_incentives.py --tempos 50 --seed 202612
           python -c "
           import json
           rep = json.load(open('reports/simulation_report.json', encoding='utf-8'))
           hm = rep['headline_metrics']
-          assert hm['honest_emission_pct'] > 90.0, f'Honest emission too low: {hm}'
-          assert hm['lazy_emission_pct'] == 0.0, f'Lazy miner leaked emissions: {hm}'
-          assert hm['sybil_emission_pct'] == 0.0, f'Sybil clones leaked emissions: {hm}'
+          assert hm['honest_emission_pct'] > 99.0, f'Honest emission too low: {hm}'
+          assert hm['honest_specialist_emission_pct'] > 70.0, f'Specialist share too low: {hm}'
+          assert hm['all_adversaries_emission_pct'] < 0.5, f'Adversaries leaked TAO: {hm}'
+          assert hm['lazy_emission_pct'] == 0.0, f'Lazy miner leaked TAO: {hm}'
+          assert hm['fp_farmer_emission_pct'] == 0.0, f'FP farmer leaked TAO: {hm}'
+          assert hm['cached_lookup_emission_pct'] == 0.0, f'Cached lookup leaked TAO: {hm}'
+          assert hm['latency_spoof_emission_pct'] == 0.0, f'Latency spoofer leaked TAO: {hm}'
           assert hm['honest_false_sybil_flags'] == 0.0, f'False Sybil flag on honest miner: {hm}'
-          print('20-tempo simulation invariants verified:', hm)
+          assert hm['all_adversaries_negative_roi'] is True, f'Adversary achieved non-negative ROI: {hm}'
+          vals = {v['id']: v for v in rep['validator_summaries']}
+          assert vals['val-weight-copier']['dividend_share'] < vals['val-weight-copier']['stake_share']
+          assert vals['val-colluding-sybil']['dividend_share'] < 0.005
+          print('50-epoch adversarial invariants verified:', hm)
           "

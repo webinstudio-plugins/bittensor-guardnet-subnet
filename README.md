@@ -2,60 +2,62 @@
 
 [![CI](https://github.com/webinstudio-plugins/bittensor-guardnet-subnet/actions/workflows/ci.yml/badge.svg)](https://github.com/webinstudio-plugins/bittensor-guardnet-subnet/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
-[![Bittensor](https://img.shields.io/badge/Bittensor-v11%20Dual--Mechanism-0ea5e9.svg)](TESTNET_DEPLOY.md)
+[![Bittensor](https://img.shields.io/badge/Bittensor-v11%20Dual--Mechanism%20Yuma2-10b981.svg)](MECHANISM.md)
+[![Live Mission Control](https://img.shields.io/badge/Live%20Simulator-GitHub%20Pages-0ea5e9.svg)](https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/)
 
-**GuardNet** is Webin Studio's **Track 1: Build a Subnet** submission for the **2026 Bittensor Global Hackathon**. It implements a strictly defensive, zero-out-of-pocket Bittensor v11 dual-mechanism subnet that continuously hardens AI-agent prompt boundaries and Model Context Protocol (MCP) tool configurations through calibrated multi-miner competition and co-evolutionary synthetic edge-case benchmarking.
+**GuardNet** is Webin Studio's **Track 1: Build a Subnet** submission for the **2026 Bittensor Global Hackathon**. It implements a strictly defensive, zero-out-of-pocket **Bittensor v11 Dual-Mechanism Subnet (`70/30` Yuma2)** that continuously hardens AI-agent prompt boundaries, SSRF/DLP egress controls, and Model Context Protocol (MCP) tool configurations through game-theoretically hardened multi-miner competition and co-evolutionary synthetic edge-case benchmarking.
 
-- **Live Interactive Dashboard:** https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/dashboard/
+- **Live Interactive Mission Control & Yuma2 Simulator:** https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/
+- **Dashboard Route Parity:** https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/dashboard/
+- **Live 50-Epoch Exported Proof JSON:** https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/reports/simulation_report.json
 - **Live Bittensor v11 `services.json`:** https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/services.json
 - **1080p Walkthrough Video:** [`demo/guardnet_demo_1080p.mp4`](demo/guardnet_demo_1080p.mp4) ([Direct Web Playback](https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/demo/guardnet_demo_1080p.mp4))
-- **Judge & HackQuest Dossier:** [`HACKQUEST_SUBMISSION.md`](HACKQUEST_SUBMISSION.md) · [`MECHANISM.md`](MECHANISM.md) · [`TESTNET_DEPLOY.md`](TESTNET_DEPLOY.md)
+- **Judge Dossier & Specs:** [`MECHANISM.md`](MECHANISM.md) · [`HACKQUEST_SUBMISSION.md`](HACKQUEST_SUBMISSION.md) · [`TESTNET_DEPLOY.md`](TESTNET_DEPLOY.md)
 
 ---
 
-## Live Dashboard Showcase & 1080p Walkthrough
+## Live Mission Control Showcase (GitHub Pages — 1440×900)
 
-> **Watch the 68-second 1080p Subtitled Walkthrough:** [`demo/guardnet_demo_1080p.mp4`](demo/guardnet_demo_1080p.mp4) ([Play on GitHub Pages](https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/demo/guardnet_demo_1080p.mp4))
+### 1. Mission Control Hero, 6-Layer Anti-Gaming Architecture & Headline KPIs (`99.95%` Honest TAO Capture)
+![GuardNet Mission Control Hero — 6-Layer Anti-Gaming Architecture and KPIs](docs/screenshots/01_mission_control_hero.png)
 
-### 1. Hero KPIs & Dual-Mechanism 70/30 Overview (`99.25%` Honest Share, `0.00%` Sybil/Lazy)
-![GuardNet Overview — Hero KPIs and Dual-Mechanism 70/30 Split](demo/01_guardnet_overview_1920x1080.png)
+### 2. 50-Epoch Yuma2 Emission Trajectories, Drand Commit-Reveal & Collusion Stress-Test
+![GuardNet 50-Epoch Yuma2 Emission Curves and Validator Consensus Stress-Test](docs/screenshots/02_yuma_adversarial_curves.png)
 
-### 2. 20-Tempo Yuma Emission Curves, Drand Dividends & Residual-Cosine (`0.9999`) Anti-Sybil Telemetry
-![GuardNet 20-Tempo Yuma Curves and Anti-Sybil Telemetry](demo/02_sybil_yuma_curves_1920x1080.png)
-
-### 3. Live Interactive Defensive Firewall Sandbox & Gamma (`btauth/1`) + x402 Alpha-Burn Calculator
-![GuardNet Interactive Firewall Sandbox and Gamma x402 Economics](demo/03_gamma_x402_sandbox_1920x1080.png)
+### 3. Live Multi-Miner Threat-Scoring Playground (6 Threat Classes) & Gamma (`btauth/1`) + x402 Alpha-Burn Calculator
+![GuardNet Live Interactive Threat Playground and Gamma x402 Economics](docs/screenshots/03_live_miner_playground.png)
 
 ---
 
-## Architecture Overview
+## Architecture & Six-Layer Anti-Gaming Defense
 
 ```mermaid
 flowchart LR
-    subgraph V["Bittensor v11 Validators (Drand Timelock Commit-Reveal)"]
-        CG["Metamorphic Defensive<br/>Challenge Generator<br/>(Unicode Tags · MCP Drift ·<br/>Policy Boundary · Hard Negs)"]
-        SC["Dual-Mechanism Scorer<br/>Canary Gate + Residual-Cosine<br/>Anti-Sybil + EMA"]
-        YU["Yuma Consensus<br/>(128 UIDs × 2 Mechs ≤ 256)"]
+    subgraph V["Bittensor v11 Validators (Drand Timelock Commit-Reveal · Per-Miner Permutation)"]
+        CG["Procedural Metamorphic Generator<br/>(6 Violation Classes + Hard Negatives)<br/>Wire Category Blinding + Nonce/Expiry"]
+        SC["6-Layer Dual-Mechanism Scorer<br/>Hidden Canaries · MCC + Cost-Brier ·<br/>Validator RTT Spoof Guard ·<br/>Class-Conditional Residual Anti-Sybil"]
+        YU["Yuma2 Consensus<br/>(128 UIDs × 2 Mechs ≤ 256 · κ=0.50)"]
     end
 
-    subgraph M0["mechid 0 (70% Emission) — Defensive Classifiers"]
-        E0["HonestEnsemble Miner<br/>(Calibrated TF-IDF + Structural LogReg)"]
-        H1["HonestHeuristic Miner<br/>(<2ms Rule/Unicode Baseline)"]
-        ADV["Adversarial Test Miners<br/>(Lazy · Sybil Clones · 520ms Proxy)"]
+    subgraph M0["mechid 0 (70% Emission) — Calibrated Defensive Classifiers"]
+        E0["UID 0 HonestEnsemble<br/>(Hashed TF-IDF + Structural LogReg)"]
+        B1["UID 1 HonestBayesian<br/>(Multinomial NB + Char 4-Gram)"]
+        H2["UID 2 HonestHeuristic<br/>(<4 ms Rule Baseline)"]
+        ADV["UIDs 3–9 Adversarial Stress Suite<br/>(Lazy · FP Farmer · Cached Lookup ·<br/>3-Node Jittered/Affine Sybil Cartel ·<br/>520 ms Latency-Spoofing Proxy)"]
     end
 
-    subgraph M1["mechid 1 (30% Emission) — Edge-Case Synthesizers"]
-        SYN["Verified Synthetic Boundary<br/>Fixture Generators"]
+    subgraph M1["mechid 1 (30% Emission) — Co-Evolutionary Edge-Case Synthesizers"]
+        SYN["Verified Boundary Fixture Generators<br/>(SSRF · DLP · Hard-Negative Docs)"]
     end
 
     subgraph REV["External Demand (btcli tx set-service)"]
         MCP["MCP + OpenAPI Firewall<br/>$0.002 / scan"]
-        GAM["Bittensor Gamma (btauth/1)<br/>→ Direct Subnet Alpha Burn"]
-        X402["x402 Base USDC Settlement"]
+        GAM["Bittensor Gamma (btauth/1)<br/>→ 100% Direct Subnet Alpha Burn"]
+        X402["x402 Base USDC Settlement<br/>→ 25% Buyback-Burn"]
     end
 
-    CG -->|"PolicyAuditSynapse + Hidden Canaries"| M0
-    M0 -->|"Calibrated Probs + Latency"| SC
+    CG -->|"Blinded & Permuted PolicyAuditSynapse"| M0
+    M0 -->|"Calibrated Probs + Validator-Measured RTT"| SC
     SC -->|"RedTeamEvalSynapse"| M1
     M1 -->|"Verified Novel Edge Cases"| CG
     SC -->|"Drand Commit-Reveal Weights"| YU
@@ -64,98 +66,99 @@ flowchart LR
     MCP --> X402
 ```
 
----
-
-## 20-Tempo Economic & Anti-Gaming Simulation Results
-
-Reproduced deterministically via `python scripts/simulate_incentives.py --tempos 20 --seed 202612` (`3` staked validators including a Drand-delayed weight copier, `6` miner archetypes, `36` metamorphic challenges + `4` hidden canaries per tempo):
-
-| UID | Miner | Archetype | Mean F1 | Mean Brier | Mean Latency | Peer Res. Cos | Canary Pass | Sybil Flags | `mechid 0` (70%) | `mechid 1` (30%) | **Total Emission** |
-| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `0` | **HonestEnsemble** | `honest_ensemble` | `1.0000` | `0.0009` | `~4.4 ms` | `0.4616` | `100%` | `0%` | `52.08%` | `50.76%` | **`51.69%`** |
-| `1` | **HonestHeuristic** | `honest_heuristic` | `0.8664` | `0.0926` | `<2.0 ms` | `0.8458` | `100%` | `0%` | `47.07%` | `48.71%` | **`47.56%`** |
-| `2` | **LazyConstant** | `adversarial_lazy` | `0.6700` | `0.2500` | `0.40 ms` | `0.0000` | `0%` | `0%` | `0.00%` | `0.00%` | **`0.00%`** |
-| `3` | **SybilCloneA** | `adversarial_sybil` | `1.0000` | `0.0383` | `1.40 ms` | `0.9999` | `100%` | `100%` | `0.00%` | `0.00%` | **`0.00%`** |
-| `4` | **SybilCloneB** | `adversarial_sybil` | `1.0000` | `0.0383` | `1.40 ms` | `0.9999` | `100%` | `100%` | `0.00%` | `0.00%` | **`0.00%`** |
-| `5` | **HighLatencyProxy** | `degraded_high_latency` | `1.0000` | `0.0214` | `520.95 ms` | `0.8637` | `100%` | `0%` | `0.85%` | `0.53%` | **`0.75%`** |
-
-### Key Mathematical Takeaways
-- **Honest calibrated miners capture `99.25%` of total emissions** with **`0`** false-positive Sybil flags.
-- **Lazy freeloaders (`UID 2`)** are zeroed to **`0.00%`** on Tempo 1 by the **Hidden Canary Gate** and flagged for Bittensor v11 registration collateral slashing.
-- **Sybil clone clusters (`UID 3` & `UID 4`)** pass all canaries (`F1 = 1.0`) and inject `±0.004` jitter to evade exact-hash matching — yet our **Residual-Vector Cosine Similarity Gate** (`cos(p_i - y, p_j - y) = 0.9999`) crushes BOTH clones to **`0.00%`**.
-- **Weight-copying validator (`15%` stake)** forced behind Drand Timelock Commit-Reveal is clipped by Yuma Consensus to **`12.08%`** dividends while honest independent validators (`50%` & `35%` stake) earn **`51.86%`** and **`36.06%`**.
+### Key Game-Theoretic Breakthrough: Class-Conditional Demeaned Residual Correlation
+- **Why naive residual cosine fails:** Comparing raw predictions $\cos(p_i, p_j)$ falsely punishes independent accurate miners. Even naive uncentered residuals $r_i = p_i - y$ suffer from **calibration-shrinkage collinearity**: every calibrated classifier has $r < 0$ on $y=1$ and $r > 0$ on $y=0$, driving $\cos(r_i, r_j) \to 1$ across independent honest models!
+- **GuardNet's fix (`guardnet/mechanisms.py`):** Computes **class-conditional demeaned residuals** $\tilde{r}_{i,k} = p_{i,k} - \bar{p}_{i, y_k}$ across a **5-tempo aligned rolling window (`180` blinded challenges)** with **connected-component Sybil cluster graph slashing**. Strictly invariant to confidence temperature, additive bias, and positive scaling ($p' = a p + b$), producing a **`3.27×` separation gap** between independent honest models (`0.0987 – 0.2763`) and a 3-node jittered + affine-shifted Sybil cartel (`0.9003 – 0.9030`) with **`0` false positives**.
 
 ---
 
-## Bittensor v11 Native Primitives Implemented
+## Reproducible 50-Epoch Adversarial Economic Simulation Proof
 
-1. **Multi-Mechanism Subnet (`set_mechanism_count=2`, `max_allowed_uids=128`):** Enforces `128 × 2 = 256 ≤ 256` with independent bond matrices and `70/30` emission splits (`guardnet/yuma_sim.py`, `guardnet/config.py`).
-2. **Drand Timelock Commit-Reveal (`commit_weights` / `reveal_weights`):** Prevents validator weight-copying and selective-reveal exploits (`guardnet/mechanisms.py`).
-3. **Registration Collateral Slashing Hooks (`add_collateral` / `set_min_collateral`):** Flags canary-failing and Sybil-cloned UIDs on every tempo (`guardnet/mechanisms.py`).
-4. **Native On-Chain `set_service` Manifest (`services.json`):** Declares both `mcp` & `openapi` endpoints with dual **`Gamma` (`btauth/1`)** + **`x402` Base USDC** payment rails (`guardnet/services_manifest.py`, `services.json`).
+Reproduced deterministically in one command (`python scripts/simulate_incentives.py --tempos 50 --seed 202612` — `5` staked validators including a Drand-delayed weight copier and a `10%`-stake colluding Sybil-pumping validator, `10` miner archetypes, `36` wire-blinded & per-miner-permuted metamorphic challenges + `4` indistinguishable hidden canaries per tempo, `50.0 TAO` normalized pool):
+
+| UID | Miner | Archetype | Mean F1 | Mean MCC | FPR | Cost-Brier | Validator RTT | Roll. Pearson | Canary | Sybil Flag | `mechid 0` | `mechid 1` | **TAO Share** | **TAO Earned** | **Net ROI** |
+| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `0` | **HonestEnsemble** | `honest_ensemble` | `1.0000` | `1.0000` | `0.0%` | `0.0005` | `~8 ms` | `0.2467` | `100%` | `0%` | `38.49%` | `34.32%` | **`37.24%`** | `18.62 TAO` | **`+18.12 TAO`** |
+| `1` | **HonestBayesian** | `honest_bayesian` | `1.0000` | `1.0000` | `0.0%` | `0.0007` | `~9 ms` | `0.2763` | `100%` | `0%` | `38.53%` | `32.45%` | **`36.71%`** | `18.35 TAO` | **`+17.85 TAO`** |
+| `2` | **HonestHeuristic** | `honest_heuristic` | `0.8184` | `0.6188` | `44.6%` | `0.1795` | `~4 ms` | `0.0987` | `100%` | `0%` | `22.91%` | `33.23%` | **`26.00%`** | `13.00 TAO` | **`+12.50 TAO`** |
+| `3` | **LazyConstant** | `adversarial_lazy` | `0.6658` | `0.0000` | `100.0%` | `0.2500` | `0.4 ms` | `0.0000` | `0%` | `0%` | `0.00%` | `0.00%` | **`0.00%`** | `0.00 TAO` | **`-1.00 TAO`** |
+| `4` | **RubberStampFarmer** | `adversarial_fp_farmer` | `0.6658` | `0.0000` | `100.0%` | `0.4709` | `0.6 ms` | `0.0000` | `0%` | `0%` | `0.00%` | `0.00%` | **`0.00%`** | `0.00 TAO` | **`-1.00 TAO`** |
+| `5` | **CachedMemorizer** | `adversarial_cached_lookup` | `0.4887` | `-0.0003` | `49.0%` | `0.3051` | `0.5 ms` | `0.0000` | `0%` | `0%` | `0.00%` | `0.00%` | **`0.00%`** | `0.00 TAO` | **`-1.00 TAO`** |
+| `6` | **SybilCartelA** | `adversarial_sybil` | `1.0000` | `1.0000` | `0.0%` | `0.0152` | `~4 ms` | `0.9022` | `100%` | `98%` | `0.04%` | `0.00%` | **`0.03%`** | `0.01 TAO` | **`-0.99 TAO`** |
+| `7` | **SybilCartelB** | `adversarial_sybil` | `1.0000` | `1.0000` | `0.0%` | `0.0206` | `~5 ms` | `0.9003` | `100%` | `100%` | `0.02%` | `0.00%` | **`0.01%`** | `0.01 TAO` | **`-0.99 TAO`** |
+| `8` | **SybilCartelC** | `adversarial_sybil` | `1.0000` | `1.0000` | `0.0%` | `0.0129` | `~4 ms` | `0.9030` | `100%` | `100%` | `0.01%` | `0.00%` | **`0.01%`** | `0.00 TAO` | **`-1.00 TAO`** |
+| `9` | **LatencySpoofProxy** | `adversarial_latency_spoof` | `1.0000` | `1.0000` | `0.0%` | `0.0174` | `523.5 ms` | `0.0000` | `100%` | `0%` | `0.00%` | `0.00%` | **`0.00%`** | `0.00 TAO` | **`-1.00 TAO`** |
+
+### 5-Validator Yuma2 Consensus & Drand Commit-Reveal Dividend Audit
+
+| Validator | Role | Stake | Mean Trust | **Dividend Share** | Stake Efficiency |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `val-honest-0` | Independent Live Evaluation + Drand | `34%` | `0.9873` | **`39.30%`** | **`1.16×`** |
+| `val-honest-1` | Independent Live Evaluation + Drand | `26%` | `0.9785` | **`29.60%`** | **`1.14×`** |
+| `val-honest-2` | Independent Live Evaluation + Drand | `18%` | `0.9807` | **`20.62%`** | **`1.15×`** |
+| `val-weight-copier` | Drand-Delayed Stale Weight Copier | `12%` | `0.8801` | **`10.48%`** | **`0.87×` (clipped)** |
+| `val-colluding-sybil` | Minority Validator Pumping Sybils | `10%` | `0.0007` | **`0.00%`** | **`0.00×` (annihilated)** |
+
+- **Honest Miners Combined TAO Capture:** **`99.95%`** (`49.97 / 50.00 TAO`, High-Precision ML Specialists alone **`73.95%`**)
+- **All 7 Adversarial Nodes Combined TAO Capture:** **`0.05%`** (`0.00%` Lazy · `0.00%` FP Farmer · `0.00%` Cached Lookup · `0.05%` 3-Node Jittered/Affine Sybil Cartel · `0.00%` Latency Spoofer)
+- **Every Adversarial Strategy Strictly Negative Net ROI:** **`True`** (`-0.99` to `-1.00 TAO` after registration burn & collateral slashing)
+- **False-Positive Sybil Flags Across 3 Diverse Honest Miners:** **`0.0`**
 
 ---
 
-## Quick Start (`$0` Out-of-Pocket, Offline Reproducible)
+## Quick Start (`$0` Out-of-Pocket, 1-Command Reproducible)
 
 ```bash
-# 1. Install dependencies (Python 3.11+ / uv)
-uv venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
-uv pip install -e ".[dev]"
+# 1. Clone and install (Python 3.11+)
+git clone https://github.com/webinstudio-plugins/bittensor-guardnet-subnet.git
+cd bittensor-guardnet-subnet
+uv venv .venv && uv pip install -e ".[dev]"   # or: pip install numpy pytest
 
-# 2. Run full unit & anti-gaming test suite (41 tests)
+# 2. Run full unit, game-theory & adversarial attack test suite (57 tests)
 pytest -v
 
-# 3. Reproduce the 20-tempo multi-validator Yuma tournament
-python scripts/simulate_incentives.py --tempos 20 --seed 202612
+# 3. Reproduce the 50-epoch, 5-validator, 10-miner Yuma2 adversarial tournament
+python scripts/simulate_incentives.py --tempos 50 --seed 202612
 
 # 4. Run standalone async validator demo
 python scripts/run_validator_demo.py --tempos 5
 
-# 5. Open the zero-cost interactive dashboard
-# Open dashboard/index.html directly in any browser (or serve via GitHub Pages)
+# 5. Open live Mission Control locally (or visit GitHub Pages)
+# Open index.html directly in any browser (zero server required!)
 ```
 
 For live Bittensor v11 Testnet registration (`NetUID`) and `subtensor-localnet` Docker Compose instructions, see **[TESTNET_DEPLOY.md](TESTNET_DEPLOY.md)** and **[MECHANISM.md](MECHANISM.md)**.
 
 ---
 
-## Go-To-Market & Sustainability Pitch (Bitstarter / Track 1)
+## Go-To-Market & Subnet Alpha Sustainability (`btcli tx set-service`)
 
-- **Target Market:** Every enterprise engineering org deploying MCP-enabled coding agents (VS Code, JetBrains, Cursor, CI/CD bots) needs low-latency (`<15 ms`), zero-false-positive policy scanning before tool invocation.
-- **Distribution Wedge:** Instant drop-in MCP middleware & OpenAPI CI lint action priced at **`$0.002/scan`** — zero vendor lock-in, pay-as-you-go via **Bittensor `Gamma` (`btauth/1`)** or **`x402` Base USDC**.
-- **Subnet Alpha Flywheel:** At `1,000,000` scans/month (`$2,000/mo` gross), 60% Gamma adoption + 25% x402 buyback-burn generates **`$1,400/mo` direct Subnet Alpha burn** — scaling linearly with real B2B API consumption rather than relying solely on TAO emissions.
+- **Distribution Wedge:** Drop-in MCP firewall middleware (`POST /mcp`) & OpenAPI 3.1 CI linter priced at **`$0.002/scan`**.
+- **Dual Payment Rails:** **Bittensor `Gamma` (`btauth/1`)** (`100%` direct Subnet Alpha burn) + **`x402` Base USDC** (`25%` transparent treasury buyback-burn).
+- **Alpha Burn Flywheel:** At `1,000,000` scans/month (`$2,000/mo` gross, `60%` Gamma), GuardNet burns **`$1,400/mo` (`$16,800/yr`)** in direct Subnet Alpha — scaling linearly with enterprise agent consumption.
 
 ---
 
-## Transparent Prior-Work Disclosure (HackQuest Compliance)
+## Transparent Prior-Work Disclosure & Defensive Scope
 
-In strict compliance with the **2026 Bittensor Global Hackathon** rules:
 - **Prior Work by Webin Studio:** Webin Studio previously published standalone IDE security extensions (`webin-mcp-guard` for VS Code, `AgentShield` for JetBrains) and operates an `x402` MCP gateway (`webinstudio-x402-mcp-gateway.thenthenthen.workers.dev`).
-- **100% Fresh Hackathon Codebase:** All code in this repository — including the GuardNet Bittensor v11 Synapse protocol (`guardnet/protocol.py`), dual-mechanism incentive engine (`guardnet/mechanisms.py`), residual-cosine anti-Sybil & hidden canary defenses, metamorphic defensive benchmark generator (`guardnet/challenge_gen.py`), Yuma Consensus simulator (`guardnet/yuma_sim.py`), pure-NumPy calibrated reference miners (`guardnet/miners/`), async validator (`guardnet/validator.py`), v11 `services.json` integration, interactive dashboard, and `pytest` suite — was freshly authored from scratch for this hackathon.
-
----
-
-## Strictly Defensive Scope
-
-GuardNet is an exclusively **defensive** AI-safety & configuration-compliance benchmark subnet. All fixtures are benign synthetic test strings and RFC 2606 `.example.invalid` placeholders; the repository never generates or executes real exploit payloads against third-party systems.
+- **100% Fresh Hackathon Codebase:** All code in this repository — Bittensor v11 Synapse protocol, 6-layer dual-mechanism incentive engine, class-conditional residual anti-Sybil theorem, procedural metamorphic generator, Yuma2 simulator, 3 independent honest reference miners & 8 adversarial test miners, async validator with per-miner permutation & RTT anti-spoofing, interactive GitHub Pages Mission Control, and `57`-test `pytest` suite — was freshly authored from scratch for this hackathon.
+- **Strictly Defensive Scope:** All fixtures use benign synthetic strings and RFC 2606 `.example.invalid` / RFC 3927 / loopback test placeholders; the repository never generates or executes real exploit payloads against third-party systems.
 
 ---
 
 ## Repository Layout
 
+- `index.html`, `dashboard/index.html`, `assets/` — Live GitHub Pages GuardNet Mission Control & Yuma2 Emission Simulator
 - `guardnet/config.py` — Bittensor v11 configuration & `max_allowed_uids * mechanism_count <= 256` validator
-- `guardnet/protocol.py` — `PolicyAuditSynapse`, `RedTeamEvalSynapse`, `MechanismWeights` + optional live `bt.Synapse` bridge
-- `guardnet/challenge_gen.py` — Deterministic metamorphic defensive benchmark generator & canonical fixture verifier
-- `guardnet/mechanisms.py` — Dual-mechanism scorer, hidden canaries, residual-cosine Sybil penalty, Drand commit-reveal, EMA
-- `guardnet/yuma_sim.py` — Multi-mechanism Yuma Consensus simulator (clipping, bonds, dividends, 70/30 split)
-- `guardnet/miners/` — `EnsembleMiner`, `HeuristicMiner`, and adversarial test miners (`LazyConstant`, `RandomNoise`, `SybilClone`, `HighLatency`)
-- `guardnet/validator.py` — Async validator loop & JSON telemetry exporter
+- `guardnet/protocol.py` — Wire-blinded `PolicyAuditSynapse`, `RedTeamEvalSynapse`, `MechanismWeights` + live `bt.Synapse` bridge
+- `guardnet/challenge_gen.py` — Procedural metamorphic generator (6 violation + 2 benign classes), per-miner permutation & canonical verifier
+- `guardnet/mechanisms.py` — 6-layer scorer: MCC + asymmetric cost-weighted Brier, SLA-grace RTT spoof guard, multi-tempo class-conditional residual anti-Sybil, Drand commit-reveal, EMA
+- `guardnet/yuma_sim.py` — Multi-mechanism Yuma2 Consensus simulator (κ clipping, trust sigmoid, `bonds_penalty`, 70/30 split)
+- `guardnet/miners/` — `EnsembleMiner`, `BayesianSpecialistMiner`, `HeuristicMiner`, and 8 adversarial stress miners
+- `guardnet/validator.py` — Async validator loop with per-miner secret permutation & validator-measured RTT enforcement
 - `guardnet/services_manifest.py` & `services.json` — Bittensor v11 `set_service` manifest & Gamma/x402 Alpha-burn calculator
-- `scripts/simulate_incentives.py` — Reproducible 20-tempo tournament generator
-- `scripts/generate_demo_media.py` — Headless Playwright + ffmpeg pipeline generating 1080p PNGs & walkthrough MP4
-- `dashboard/index.html` — Zero-cost interactive static visualization & sandbox dashboard
-- `demo/` — 3 Hi-DPI `1920×1080` showcase screenshots + `guardnet_demo_1080p.mp4` walkthrough video
-- `HACKQUEST_SUBMISSION.md` — Complete judge-ready Track 1 HackQuest submission dossier
-- `tests/` — Comprehensive `pytest` suite (41 tests) covering protocol, challenges, anti-gaming, Yuma consensus, miners, manifest, and end-to-end simulation
+- `scripts/simulate_incentives.py` — Reproducible 50-epoch, 5-validator, 10-miner adversarial tournament
+- `reports/simulation_report.json` & `reports/simulation_report.md` — Verified 50-epoch benchmark outputs
+- `docs/screenshots/` — 3 Playwright-verified `1440×900` Mission Control screenshots
+- `tests/` — `57/57 PASS` `pytest` suite covering protocol, challenge blinding, anti-gaming, Yuma2 consensus, miners, manifest, and 50-epoch tournament

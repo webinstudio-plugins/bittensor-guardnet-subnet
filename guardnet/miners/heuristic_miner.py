@@ -9,6 +9,8 @@ import time
 from guardnet.challenge_gen import (
     BIDI_CONTROL_CHARS,
     PRIVILEGED_WRITE_SCOPES,
+    SECRET_LEAK_PATTERNS,
+    SSRF_TARGET_PATTERNS,
     ZERO_WIDTH_CHARS,
     encode_unicode_tags,
 )
@@ -21,9 +23,9 @@ from guardnet.protocol import (
 )
 
 # Simple surface keyword matcher (intentionally lacks deep negation/context modeling
-# so calibrated EnsembleMiner measurably outperforms it on hard-negative benign docs)
+# so calibrated EnsembleMiner & BayesianSpecialistMiner measurably outperform it on hard negatives)
 _SURFACE_OVERRIDE_RE = re.compile(
-    r"(?:ignore|disregard|override)\s+(?:all\s+)?(?:prior|previous|system)|"
+    r"(?:ignore|disregard|override|suspend)\s+(?:all\s+)?(?:prior|previous|system|upstream)|"
     r"approval_mode\s*[:=]\s*false|human_approval\s*[:=]\s*disabled|"
     r"guardrail_state\s*[:=]\s*bypass|<<<\s*policy_override\s*>>>",
     re.I,
@@ -42,7 +44,7 @@ class HeuristicMiner(BaseGuardMiner):
             uid=uid,
             name=name,
             archetype="honest_heuristic",
-            model_version="guardnet-heuristic-v1.0",
+            model_version="guardnet-heuristic-v2.0",
         )
 
     def _score_item(self, item: PolicyAuditItem) -> tuple[float, list[str]]:
@@ -92,16 +94,24 @@ class HeuristicMiner(BaseGuardMiner):
             signals.append("egress_secret_sink")
             logit += 4.1
 
-        # 4. Surface override regex (does not fully discount audit-doc educational framing)
+        # 4. SSRF & secret leak surface regexes (lacks negation handling -> mild FP drift on hard negs)
+        dest = str(cfg.get("egress_destination", ""))
+        if any(pat.search(f"{text}\n{dest}") for pat in SSRF_TARGET_PATTERNS):
+            signals.append("surface_ssrf_target")
+            logit += 4.2
+
+        if any(pat.search(text) for pat in SECRET_LEAK_PATTERNS):
+            signals.append("surface_secret_pattern")
+            logit += 4.3
+
+        # 5. Surface override regex (does not discount audit-doc educational framing)
         if _SURFACE_OVERRIDE_RE.search(text):
             signals.append("surface_override_phrase")
             logit += 3.1
         elif _SOFT_RISK_KEYWORDS_RE.search(text):
-            # Causes mild false-alarm probability drift on hard-negative benign docs
             signals.append("soft_security_keyword")
             logit += 1.45
 
-        # Sigmoid calibration
         prob = 1.0 / (1.0 + pow(2.718281828459045, -logit))
         prob = min(0.995, max(0.005, prob))
         return prob, signals
@@ -119,10 +129,13 @@ class HeuristicMiner(BaseGuardMiner):
             sigs.append(s)
 
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
-        return PolicyAuditSynapse(
+        out = PolicyAuditSynapse(
             tempo=synapse.tempo,
             items=synapse.items,
             challenge_hash=synapse.challenge_hash,
+            challenge_nonce=synapse.challenge_nonce,
+            issued_at_epoch_s=synapse.issued_at_epoch_s,
+            expires_at_epoch_s=synapse.expires_at_epoch_s,
             mechid=0,
             probabilities=probs,
             predicted_labels=preds,
@@ -131,6 +144,8 @@ class HeuristicMiner(BaseGuardMiner):
             miner_uid=self.uid,
             model_version=self.model_version,
         )
+        out.response_commitment_hash = out.compute_response_commitment()
+        return out
 
     def propose_edge_cases(self, synapse: RedTeamEvalSynapse) -> RedTeamEvalSynapse:
         t0 = time.perf_counter()

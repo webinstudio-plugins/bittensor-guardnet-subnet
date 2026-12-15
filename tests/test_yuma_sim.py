@@ -72,3 +72,40 @@ def test_yuma_enforces_v11_max_uids_times_mechanisms_le_256() -> None:
             mechanism_splits={0: 0.5, 1: 0.5},
             max_allowed_uids=200,
         )
+
+
+def test_yuma_neutralizes_colluding_minority_validator_pumping_sybils() -> None:
+    yuma = MultiMechanismYumaSimulator(num_validators=4, num_miners=4, mechanism_splits={0: 0.7, 1: 0.3})
+    stakes = np.array([0.40, 0.30, 0.15, 0.15])
+    # First 3 validators (85% stake) reward honest miners 0,1; 4th validator (15% stake) pumps Sybils 2,3
+    W = np.array(
+        [
+            [0.60, 0.40, 0.00, 0.00],
+            [0.55, 0.45, 0.00, 0.00],
+            [0.58, 0.42, 0.00, 0.00],
+            [0.00, 0.00, 0.50, 0.50],
+        ]
+    )
+    res = yuma.step_mechanism(0, W, stakes)
+    assert res.miner_incentives[2] == pytest.approx(0.0)
+    assert res.miner_incentives[3] == pytest.approx(0.0)
+    assert res.miner_incentives[0] + res.miner_incentives[1] == pytest.approx(1.0)
+    assert res.validator_trust[3] == pytest.approx(0.0)
+    assert res.validator_dividends[3] == pytest.approx(0.0)
+
+
+def test_yuma2_bonds_penalty_clips_stale_weight_copier_below_stake() -> None:
+    yuma = MultiMechanismYumaSimulator(
+        num_validators=3, num_miners=3, mechanism_splits={0: 0.7, 1: 0.3}, bonds_penalty=0.80
+    )
+    stakes = np.array([0.50, 0.35, 0.15])
+    W = np.array(
+        [
+            [0.65, 0.35, 0.00],
+            [0.62, 0.38, 0.00],
+            [0.35, 0.35, 0.30],  # stale drifted weight copier leaking onto slashed UID 2
+        ]
+    )
+    res = yuma.step_mechanism(0, W, stakes)
+    assert res.validator_dividends[2] < stakes[2]
+    assert res.validator_dividends[0] > stakes[0]

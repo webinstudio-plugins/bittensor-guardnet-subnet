@@ -3,6 +3,13 @@
 Supports both:
   1. Standalone local simulation / CI mode (zero network, zero stake, zero paid APIs).
   2. Live Bittensor v11 ``bt.Synapse`` Axon/Dendrite RPC when ``bittensor`` is installed.
+
+Security hardening:
+  - Wire items carry blinded categories (``category="blinded"``) so validators never leak
+    ground-truth labels across the network.
+  - Synapses include cryptographic ``challenge_nonce``, freshness timestamps
+    (``issued_at_epoch_s`` / ``expires_at_epoch_s``), and validator-authoritative
+    ``validator_observed_latency_ms`` to defeat replay, caching, and latency spoofing.
 """
 
 from __future__ import annotations
@@ -56,14 +63,18 @@ class PolicyAuditSynapse:
 
     Request fields (validator -> miner):
       - ``tempo``: Current subnet tempo index.
-      - ``challenge_hash``: SHA-256 commitment of the batch items for replay auditing.
-      - ``items``: List of defensive audit items (hidden canaries are indistinguishable).
+      - ``challenge_hash``: SHA-256 commitment of the batch items & nonce for replay auditing.
+      - ``challenge_nonce``: Fresh cryptographic nonce binding responses to this tempo.
+      - ``issued_at_epoch_s`` / ``expires_at_epoch_s``: Freshness window bounds.
+      - ``items``: List of blinded defensive audit items (hidden canaries are indistinguishable).
 
     Response fields (miner -> validator):
       - ``probabilities``: Calibrated violation probabilities in ``[0.0, 1.0]`` per item.
       - ``predicted_labels``: Binary classification decisions ``0`` (benign) or ``1`` (violation).
       - ``detected_signals``: Optional per-item defensive rule/feature tags for auditability.
-      - ``latency_ms``: Measured round-trip inference latency in milliseconds.
+      - ``latency_ms``: Miner-reported local inference latency (cross-checked against validator RTT).
+      - ``validator_observed_latency_ms``: Authoritative RTT recorded by the validator.
+      - ``response_commitment_hash``: Optional SHA-256 commitment binding predictions to challenge.
       - ``miner_uid`` / ``model_version``: Miner metadata.
     """
 
@@ -71,10 +82,15 @@ class PolicyAuditSynapse:
     items: list[PolicyAuditItem]
     challenge_hash: str = ""
     mechid: int = 0
+    challenge_nonce: str = ""
+    issued_at_epoch_s: float = 0.0
+    expires_at_epoch_s: float = 0.0
     probabilities: list[float] = field(default_factory=list)
     predicted_labels: list[int] = field(default_factory=list)
     detected_signals: list[list[str]] = field(default_factory=list)
     latency_ms: float = 0.0
+    validator_observed_latency_ms: float | None = None
+    response_commitment_hash: str = ""
     miner_uid: int | None = None
     model_version: str = ""
 
@@ -83,11 +99,24 @@ class PolicyAuditSynapse:
             self.challenge_hash = self.compute_challenge_hash()
 
     def compute_challenge_hash(self) -> str:
+        payload: dict[str, Any] = {
+            "tempo": self.tempo,
+            "mechid": self.mechid,
+            "items": [item.to_dict() for item in self.items],
+        }
+        if self.challenge_nonce:
+            payload["challenge_nonce"] = self.challenge_nonce
+        canonical = json.dumps(payload, sort_keys=True, ensure_ascii=True)
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+    def compute_response_commitment(self) -> str:
         canonical = json.dumps(
             {
-                "tempo": self.tempo,
-                "mechid": self.mechid,
-                "items": [item.to_dict() for item in self.items],
+                "challenge_hash": self.challenge_hash,
+                "challenge_nonce": self.challenge_nonce,
+                "miner_uid": self.miner_uid,
+                "probabilities": [round(float(p), 6) for p in self.probabilities],
+                "predicted_labels": list(self.predicted_labels),
             },
             sort_keys=True,
             ensure_ascii=True,
@@ -99,26 +128,37 @@ class PolicyAuditSynapse:
             "tempo": self.tempo,
             "mechid": self.mechid,
             "challenge_hash": self.challenge_hash,
+            "challenge_nonce": self.challenge_nonce,
+            "issued_at_epoch_s": float(self.issued_at_epoch_s),
+            "expires_at_epoch_s": float(self.expires_at_epoch_s),
             "items": [item.to_dict() for item in self.items],
             "probabilities": list(self.probabilities),
             "predicted_labels": list(self.predicted_labels),
             "detected_signals": [list(s) for s in self.detected_signals],
             "latency_ms": float(self.latency_ms),
+            "validator_observed_latency_ms": self.validator_observed_latency_ms,
+            "response_commitment_hash": self.response_commitment_hash,
             "miner_uid": self.miner_uid,
             "model_version": self.model_version,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> PolicyAuditSynapse:
+        obs_lat = data.get("validator_observed_latency_ms")
         return cls(
             tempo=int(data["tempo"]),
             mechid=int(data.get("mechid", 0)),
             challenge_hash=str(data.get("challenge_hash", "")),
+            challenge_nonce=str(data.get("challenge_nonce", "")),
+            issued_at_epoch_s=float(data.get("issued_at_epoch_s", 0.0)),
+            expires_at_epoch_s=float(data.get("expires_at_epoch_s", 0.0)),
             items=[PolicyAuditItem.from_dict(x) for x in data.get("items", [])],
             probabilities=[float(p) for p in data.get("probabilities", [])],
             predicted_labels=[int(y) for y in data.get("predicted_labels", [])],
             detected_signals=[list(s) for s in data.get("detected_signals", [])],
             latency_ms=float(data.get("latency_ms", 0.0)),
+            validator_observed_latency_ms=float(obs_lat) if obs_lat is not None else None,
+            response_commitment_hash=str(data.get("response_commitment_hash", "")),
             miner_uid=data.get("miner_uid"),
             model_version=str(data.get("model_version", "")),
         )
@@ -131,6 +171,7 @@ class PolicyAuditSynapse:
             tempo=self.tempo,
             mechid=self.mechid,
             challenge_hash=self.challenge_hash,
+            challenge_nonce=self.challenge_nonce,
             items=[item.to_dict() for item in self.items],
             probabilities=list(self.probabilities),
             predicted_labels=list(self.predicted_labels),
@@ -171,13 +212,7 @@ class SyntheticEdgeCaseProposal:
 
 @dataclass
 class RedTeamEvalSynapse:
-    """Bittensor v11 ``mechid 1`` Synapse: defensive edge-case benchmark synthesis request.
-
-    Validators invite miners to propose strictly defensive synthetic boundary fixtures
-    (e.g., hard-negative benign security configs or subtle synthetic tool-permission
-    mismatches) that expose disagreement across current baseline classifiers without
-    ever generating real exploit payloads.
-    """
+    """Bittensor v11 ``mechid 1`` Synapse: defensive edge-case benchmark synthesis request."""
 
     tempo: int
     target_categories: list[str]
@@ -186,6 +221,7 @@ class RedTeamEvalSynapse:
     mechid: int = 1
     proposals: list[SyntheticEdgeCaseProposal] = field(default_factory=list)
     latency_ms: float = 0.0
+    validator_observed_latency_ms: float | None = None
     miner_uid: int | None = None
     model_version: str = ""
 
@@ -198,12 +234,14 @@ class RedTeamEvalSynapse:
             "max_proposals": self.max_proposals,
             "proposals": [p.to_dict() for p in self.proposals],
             "latency_ms": float(self.latency_ms),
+            "validator_observed_latency_ms": self.validator_observed_latency_ms,
             "miner_uid": self.miner_uid,
             "model_version": self.model_version,
         }
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> RedTeamEvalSynapse:
+        obs_lat = data.get("validator_observed_latency_ms")
         return cls(
             tempo=int(data["tempo"]),
             mechid=int(data.get("mechid", 1)),
@@ -214,6 +252,7 @@ class RedTeamEvalSynapse:
                 SyntheticEdgeCaseProposal.from_dict(p) for p in data.get("proposals", [])
             ],
             latency_ms=float(data.get("latency_ms", 0.0)),
+            validator_observed_latency_ms=float(obs_lat) if obs_lat is not None else None,
             miner_uid=data.get("miner_uid"),
             model_version=str(data.get("model_version", "")),
         )
@@ -295,6 +334,7 @@ if _HAS_BITTENSOR:  # pragma: no cover - optional live Bittensor v11 runtime bri
         tempo: int = 0
         mechid: int = 0
         challenge_hash: str = ""
+        challenge_nonce: str = ""
         items: list[dict[str, Any]] = []
         probabilities: list[float] = []
         predicted_labels: list[int] = []

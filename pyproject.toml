@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "bittensor-guardnet"
-version = "0.1.0"
+version = "0.2.0"
 description = "GuardNet: Decentralized Defensive AI-Agent & MCP Policy Classification Subnet for Bittensor v11"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -51,5 +51,6 @@ guardnet-validator-demo = "scripts.run_validator_demo:main"
 packages = ["guardnet", "scripts"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-q"

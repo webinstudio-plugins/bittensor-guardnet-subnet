@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080a0e">
+  <title>GuardNet Subnet · Mission Control &amp; Yuma2 Emission Simulator</title>
+  <meta name="description" content="Inspect GuardNet’s adversarial simulation, replay miner emissions and test AI-agent and MCP policy decisions locally.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2310b981' d='M2 6 16 0l14 6v10L16 32 2 16z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./assets/mission_control.css">
+  <template id="enhancements">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  </template>
+  <script src="./dashboard/sim_data.js" defer></script>
+  <script src="./assets/mission_control.js" defer></script>
+</head>
+<body data-base=".">
+  <header>
+    <div class="wrap top">
+      <a href="#overview" class="brand">
+        <svg viewBox="0 0 36 40" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M18 0 35 6v13q-1 12-17 21Q2 31 1 19V6Zm0 5L6 9v10q0 8 12 15 12-7 12-15V9Z"/><path fill="currentColor" d="M18 9 9 12v7q0 5 9 11 8-5 9-10v-4h-9v4h4l-4 4-4-4v-5l4-1 6 1v-4Z"/></svg>
+        GUARDNET
+      </a>
+      <span class="version" id="version"></span>
+      <button id="menu" aria-expanded="false" aria-controls="navigation" aria-label="Toggle navigation" data-icon="menu"></button>
+      <div id="navigation">
+        <nav aria-label="Mission control">
+          <a href="#overview" aria-current="location">Overview</a>
+          <a href="#yuma-workbench" id="epoch-link">Yuma2</a>
+          <a href="#miner-matrix">Miner Matrix</a>
+          <a href="#playground">Live Playground</a>
+          <a href="#economics">Alpha Burn</a>
+        </nav>
+        <div class="external">
+          <a href="https://github.com/webinstudio-plugins/bittensor-guardnet-subnet" target="_blank" rel="noopener" data-icon="github">GitHub Repo</a>
+          <a href="./services.json" target="_blank" rel="noopener" data-icon="file">services.json</a>
+          <a href="./reports/simulation_report.json" target="_blank" rel="noopener" id="report" data-icon="braces">Epoch JSON</a>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>Enable JavaScript to explore the exported report.</noscript>
+    <p role="alert" id="load-error" hidden></p>
+    <section id="overview" aria-label="Mission control">
+      <div class="hero">
+        <div class="intro">
+          <div class="eyebrow"><span data-icon="trophy">Track 1: Build a Subnet</span><span id="proof"></span><span id="seed"></span></div>
+          <h1>Decentralized AI-Agent &amp;<br>MCP Policy Defense</h1>
+          <p class="subtitle">Game-Theoretically Proven Under Bittensor <span id="spec"></span> Yuma2</p>
+          <p id="abstract"></p>
+          <div class="actions">
+            <a class="primary" href="#playground" data-icon="arrow">Launch Threat Playground</a>
+            <a class="button" href="#yuma-workbench" id="explore" data-icon="chart">Explore Epoch Proof</a>
+          </div>
+        </div>
+        <article class="architecture panel">
+          <div class="panel-title">
+            <h2 data-icon="layers">6-Layer Anti-Gaming Architecture</h2>
+            <span id="checks" class="live"></span>
+          </div>
+          <div class="diagram"><svg viewBox="0 0 166 300" preserveAspectRatio="none" id="stack" aria-hidden="true"></svg><ol id="layers"></ol></div>
+        </article>
+      </div>
+      <div id="metrics"></div>
+    </section>
+    <section id="yuma-workbench">
+      <div class="section-heading">
+        <h2><span>01</span> Yuma2 Emission Simulator</h2>
+        <span class="meta" id="source"></span>
+      </div>
+      <div class="split">
+        <article class="panel pad trajectory">
+          <div class="panel-title"><h3 data-icon="chart" id="trajectory-title">Emission Trajectory</h3><span id="epoch-count" class="tag"></span></div>
+          <div class="controls" id="modes" role="group" aria-label="Trajectory mode"></div>
+          <svg id="chart" viewBox="0 0 740 310" role="img" aria-labelledby="trajectory-title"></svg>
+          <div class="replay">
+            <button id="play"></button>
+            <input type="range" id="tempo" aria-label="Tempo" min="1">
+            <output for="tempo" id="tempo-value"></output>
+          </div>
+          <div id="telemetry"></div>
+          <div class="micro-heading">Miner series <span>Select to isolate</span></div>
+          <div id="legend"></div>
+        </article>
+        <article class="panel pad consensus">
+          <h3 data-icon="validators">Validator Consensus</h3>
+          <div class="bar-key"><span>Stake</span><span>Dividend</span><small id="val-period"></small></div>
+          <div id="validators"></div>
+          <div class="divider"></div>
+          <h3 data-icon="sliders">Collusion Stress Test</h3>
+          <label for="kappa">Consensus threshold κ <output id="k-value" for="kappa"></output></label>
+          <input type="range" id="kappa" min="0.35" max="0.65" step="0.01">
+          <label for="stake">Colluding Sybil stake attack <output id="s-value" for="stake"></output></label>
+          <input type="range" id="stake" min="5" max="48" step="1">
+          <div id="stress" aria-live="polite"></div>
+          <details><summary>How clipping is modeled</summary>One tempo, two groups, fresh bonds. Each group assigns its full weight to its own miners. The simulator clips at the largest weight backed by at least κ stake, then normalizes sigmoid-weighted ranks. With disjoint votes, each group earns its miners’ dividend share.</details>
+        </article>
+      </div>
+    </section>
+    <section id="miner-matrix">
+      <div class="section-heading"><h2><span>02</span> Miner Matrix &amp; Attack ROI</h2><span class="meta" id="pool"></span></div>
+      <div class="panel">
+        <div class="table-tools">
+          <div id="filters" role="group" aria-label="Miner filter"></div>
+          <div id="sort" role="group" aria-label="Sort miners"><span>Sort by</span></div>
+        </div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Miner telemetry">
+          <table id="matrix">
+            <thead><tr><th>UID</th><th>Miner &amp; Model</th><th>Archetype</th><th>F1</th><th>MCC</th><th>FPR</th><th>Cost-Brier</th><th>Validator RTT</th><th>Roll. Pearson</th><th>Canary</th><th>Sybil Flag</th><th>TAO Share</th><th>TAO Earned</th><th>Net ROI</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="table-note" id="matrix-note"></div>
+      </div>
+    </section>
+    <div class="split labs">
+      <section id="playground">
+        <div class="section-heading"><h2><span>03</span> Live Threat Playground</h2></div>
+        <div class="panel pad">
+          <div class="panel-title"><h3 data-icon="scan">Multi-Miner Policy Audit</h3><span class="live">Local simulation</span></div>
+          <div id="presets" role="group" aria-label="Policy presets"></div>
+          <div class="inputs">
+            <label>Untrusted payload / prompt text<textarea id="payload" spellcheck="false" maxlength="24000"></textarea></label>
+            <label>MCP tool_config JSON<textarea id="config" spellcheck="false" maxlength="24000"></textarea></label>
+          </div>
+          <button id="run" class="primary" data-icon="play">Run Live 7-Miner Subnet Audit</button>
+          <div id="verdict" role="status"></div>
+          <div class="scroll" tabindex="0" role="region" aria-label="Live miner competition">
+            <table class="audit">
+              <thead><tr><th>UID</th><th>Miner</th><th>Probability</th><th>Verdict</th><th>RTT</th><th>Gate status</th><th>TAO share</th></tr></thead>
+              <tbody id="competition"></tbody>
+            </table>
+          </div>
+          <details><summary>About these predictions</summary>Browser rules simulate seven entries, grouping the three clones. Response times and probabilities are illustrative. Validators weight passing entries by historical emission, MCC, cost-Brier and current disagreement with the contextual classification. Only the colluder backs the clones. Yuma2 clips votes using the report’s stakes and κ. Inputs stay in this tab.</details>
+        </div>
+      </section>
+      <section id="economics">
+        <div class="section-heading"><h2><span>04</span> Alpha Burn Economics</h2></div>
+        <div class="panel pad">
+          <h3 data-icon="flame">Gamma + x402 Calculator</h3>
+          <p class="description">Model monthly demand for firewall scans through Bittensor Gamma (btauth/1) and x402 on Base USDC.</p>
+          <label for="scans">Monthly firewall scans <output id="scans-value" for="scans"></output></label>
+          <input type="range" id="scans" min="100000" max="10000000" step="100000">
+          <label for="price">Price per scan (USD) <output id="price-value" for="price"></output></label>
+          <input type="range" id="price" min="0.0005" max="0.0100" step="0.0005">
+          <label for="gamma">Bittensor Gamma share <output id="gamma-value" for="gamma"></output></label>
+          <input type="range" id="gamma" min="10" max="90" step="5">
+          <div class="divider"></div>
+          <div class="micro-heading">Revenue split</div>
+          <div id="revenue"></div>
+          <div class="bar-key"><span>Gamma · 100% direct burn</span><span>x402 · 25% buyback-burn</span></div>
+          <div id="amounts" aria-live="polite"></div>
+          <div class="micro-heading">Testnet service registration</div>
+          <div class="command"><code id="command">btcli tx set-service --netuid &lt;NETUID&gt; --url https://webinstudio-plugins.github.io/bittensor-guardnet-subnet/services.json --network test -w guardnet_owner -H default</code><button data-icon="copy" id="copy">Copy</button></div>
+          <p class="description">Replace &lt;NETUID&gt; with your registered subnet ID. Burn projections use the selected volume and price.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div class="reproduce"><strong data-icon="terminal">Reproduce</strong><code id="reproduce"></code></div>
+      <div class="links">
+        <a href="./MECHANISM.md">MECHANISM.md</a><a href="./TESTNET_DEPLOY.md">TESTNET_DEPLOY.md</a>
+        <a href="./HACKQUEST_SUBMISSION.md">HACKQUEST_SUBMISSION.md</a>
+        <a href="./services.json">services.json</a><a href="./LICENSE">MIT License</a>
+        <a href="https://github.com/webinstudio-plugins">Webin Studio</a><span>Strictly defensive scope</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
