@@ -24,7 +24,7 @@ jobs:
       - name: Install project and test dependencies
         run: uv pip install --system -e ".[dev]"
 
-      - name: Run GuardNet pytest suite (57 unit, game-theory & adversarial tests)
+      - name: Run GuardNet pytest suite (59 unit, game-theory & adversarial tests)
         run: pytest -v
 
       - name: Validate Bittensor v11 services.json manifest

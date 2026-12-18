@@ -22,13 +22,16 @@ btcli --version
 # Subnet owner coldkey + default hotkey
 btcli wallet create -w guardnet_owner -H default
 
-# Independent Validator & Reference Miners
+# Independent Validator & 3 Honest Reference Miners
 btcli wallet create -w guardnet_val -H default
 btcli wallet create -w guardnet_miner_ensemble -H default
+btcli wallet create -w guardnet_miner_bayesian -H default
 btcli wallet create -w guardnet_miner_heuristic -H default
 ```
 
-1. Join the official Bittensor Discord (`https://discord.gg/qasY3HA9F9`) and request free Testnet TAO for your `guardnet_owner`, `guardnet_val`, and miner coldkeys.
+1. Join the official Bittensor Discord:
+   https://discord.gg/qasY3HA9F9
+   Request free Testnet TAO for your `guardnet_owner`, `guardnet_val`, and miner coldkeys.
 2. Verify balance:
    ```bash
    btcli wallet balance --network test -w guardnet_owner
@@ -76,9 +79,10 @@ btcli tx start-call --netuid <NETUID> --network test -w guardnet_owner
 ## 4. Register Validator & Reference Miners + Optional v11 Collateral
 
 ```bash
-# Register Validator + 2 Reference Miners via burned-register
+# Register Validator + 3 Honest Reference Miners via burned-register
 btcli tx burned-register --netuid <NETUID> --network test -w guardnet_val -H default
 btcli tx burned-register --netuid <NETUID> --network test -w guardnet_miner_ensemble -H default
+btcli tx burned-register --netuid <NETUID> --network test -w guardnet_miner_bayesian -H default
 btcli tx burned-register --netuid <NETUID> --network test -w guardnet_miner_heuristic -H default
 
 # (Optional Bittensor v11 Collateral Floor for Sybil/Canary slashing readiness)
@@ -112,14 +116,14 @@ python -c "import json; from guardnet.services_manifest import validate_services
 When `commit_reveal_weights_enabled=true`, Bittensor v11 automatically Drand-timelock encrypts `set-weights` submissions and auto-decrypts them on-chain at the target reveal round:
 
 ```bash
-# Mechanism 0 (70% emission): Calibrated Defensive Policy Classifier
+# Mechanism 0 (70% emission): Calibrated Defensive Policy Classifier (UIDs 0=Ensemble, 1=Bayesian, 2=Heuristic)
 btcli tx set-weights --netuid <NETUID> --mechid 0 \
-  --uids 0,1 --weights 0.5208,0.4792 \
+  --uids 0,1,2 --weights 0.3852,0.3856,0.2292 \
   --network test -w guardnet_val -H default
 
 # Mechanism 1 (30% emission): Synthetic Defensive Edge-Case Generator
 btcli tx set-weights --netuid <NETUID> --mechid 1 \
-  --uids 0,1 --weights 0.5076,0.4924 \
+  --uids 0,1,2 --weights 0.3432,0.3245,0.3323 \
   --network test -w guardnet_val -H default
 ```
 
@@ -127,15 +131,16 @@ btcli tx set-weights --netuid <NETUID> --mechid 1 \
 
 ## 7. Zero-Token Local Reproducibility (`subtensor-localnet` Docker Compose)
 
-Run the full local chain + GuardNet 20-tempo simulation with zero faucet wait time:
+Run the full local chain + GuardNet 50-epoch adversarial simulation & `pytest` verification with zero faucet wait time:
 
 ```bash
 docker compose -f docker-compose.localnet.yml up --abort-on-container-exit
 ```
 
-Or run completely offline in pure Python (`< 2 seconds`):
+Or run completely offline in pure Python (`< 15 seconds`):
 
 ```bash
 uv run pytest -v
-uv run python scripts/simulate_incentives.py --tempos 20 --seed 202612
+uv run python scripts/simulate_incentives.py --tempos 50 --seed 202612
+uv run python scripts/run_validator_demo.py --tempos 5
 ```

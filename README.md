@@ -114,7 +114,7 @@ git clone https://github.com/webinstudio-plugins/bittensor-guardnet-subnet.git
 cd bittensor-guardnet-subnet
 uv venv .venv && uv pip install -e ".[dev]"   # or: pip install numpy pytest
 
-# 2. Run full unit, game-theory & adversarial attack test suite (57 tests)
+# 2. Run full unit, game-theory & adversarial attack test suite (59 tests)
 pytest -v
 
 # 3. Reproduce the 50-epoch, 5-validator, 10-miner Yuma2 adversarial tournament
@@ -142,7 +142,7 @@ For live Bittensor v11 Testnet registration (`NetUID`) and `subtensor-localnet` 
 ## Transparent Prior-Work Disclosure & Defensive Scope
 
 - **Prior Work by Webin Studio:** Webin Studio previously published standalone IDE security extensions (`webin-mcp-guard` for VS Code, `AgentShield` for JetBrains) and operates an `x402` MCP gateway (`webinstudio-x402-mcp-gateway.thenthenthen.workers.dev`).
-- **100% Fresh Hackathon Codebase:** All code in this repository — Bittensor v11 Synapse protocol, 6-layer dual-mechanism incentive engine, class-conditional residual anti-Sybil theorem, procedural metamorphic generator, Yuma2 simulator, 3 independent honest reference miners & 8 adversarial test miners, async validator with per-miner permutation & RTT anti-spoofing, interactive GitHub Pages Mission Control, and `57`-test `pytest` suite — was freshly authored from scratch for this hackathon.
+- **100% Fresh Hackathon Codebase:** All code in this repository — Bittensor v11 Synapse protocol, 6-layer dual-mechanism incentive engine, class-conditional residual anti-Sybil theorem, procedural metamorphic generator, Yuma2 simulator, 3 independent honest reference miners & 8 adversarial test miners, async validator with per-miner permutation & RTT anti-spoofing, interactive GitHub Pages Mission Control, and `59`-test `pytest` suite — was freshly authored from scratch for this hackathon.
 - **Strictly Defensive Scope:** All fixtures use benign synthetic strings and RFC 2606 `.example.invalid` / RFC 3927 / loopback test placeholders; the repository never generates or executes real exploit payloads against third-party systems.
 
 ---
@@ -161,4 +161,4 @@ For live Bittensor v11 Testnet registration (`NetUID`) and `subtensor-localnet` 
 - `scripts/simulate_incentives.py` — Reproducible 50-epoch, 5-validator, 10-miner adversarial tournament
 - `reports/simulation_report.json` & `reports/simulation_report.md` — Verified 50-epoch benchmark outputs
 - `docs/screenshots/` — 3 Playwright-verified `1440×900` Mission Control screenshots
-- `tests/` — `57/57 PASS` `pytest` suite covering protocol, challenge blinding, anti-gaming, Yuma2 consensus, miners, manifest, and 50-epoch tournament
+- `tests/` — `59/59 PASS` `pytest` suite covering protocol, challenge blinding, anti-gaming, Yuma2 consensus, miners, manifest, localnet/rubric consistency, and 50-epoch tournament

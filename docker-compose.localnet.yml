@@ -1,5 +1,6 @@
-# Reproducible Bittensor v11 Localnet (subtensor-localnet) + GuardNet Stack
-# Strictly $0 out-of-pocket — runs local Substrate chain + GuardNet simulator/validator.
+# Reproducible Bittensor v11 Localnet (subtensor-localnet) + GuardNet 50-Epoch Stack
+# Strictly $0 out-of-pocket — runs local Substrate chain + GuardNet test suite,
+# 50-epoch adversarial Yuma2 tournament, and async validator telemetry demo.
 
 services:
   subtensor-localnet:
@@ -23,8 +24,10 @@ services:
       - GUARDNET_NETWORK=local
       - GUARDNET_CHAIN_ENDPOINT=ws://subtensor-localnet:9944
     command: >
-      sh -c "pip install --no-cache-dir numpy &&
-             python scripts/simulate_incentives.py --tempos 20 --seed 202612 &&
+      sh -c "pip install --no-cache-dir numpy pytest &&
+             python -c \"import json; from guardnet.services_manifest import validate_services_manifest; assert not validate_services_manifest(json.load(open('services.json')))\" &&
+             pytest -v &&
+             python scripts/simulate_incentives.py --tempos 50 --seed 202612 &&
              python scripts/run_validator_demo.py --tempos 5"
     depends_on:
       - subtensor-localnet

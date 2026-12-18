@@ -115,3 +115,54 @@ def test_end_to_end_50_epoch_adversarial_tournament_proves_economic_security() -
     assert vals["val-honest-2"]["stake_efficiency_ratio"] > 1.05
     assert vals["val-weight-copier"]["dividend_share"] < vals["val-weight-copier"]["stake_share"]
     assert vals["val-colluding-sybil"]["dividend_share"] < 0.005
+
+
+def test_validator_demo_script_runs_and_exports_valid_telemetry(tmp_path: Path) -> None:
+    from scripts.run_validator_demo import _run
+
+    out_path = tmp_path / "validator_telemetry.json"
+    asyncio.run(_run(tempos=3, out_path=str(out_path)))
+    assert out_path.is_file()
+    payload = json.loads(out_path.read_text(encoding="utf-8"))
+    assert payload["subnet"] == "GuardNet"
+    assert payload["tempos_completed"] == 3
+    assert len(payload["tempos"]) == 3
+    # Every tempo records Drand commit hashes and flags adversarial UIDs
+    for tempo_row in payload["tempos"]:
+        assert tempo_row["drand_commit_hashes"]["0"]
+        assert tempo_row["per_miner_permutation_enabled"] is True
+        assert len(tempo_row["flagged_collateral_uids"]) >= 3
+
+
+def test_hackquest_rubric_artifacts_and_localnet_compose_consistency() -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    required = [
+        "README.md",
+        "MECHANISM.md",
+        "HACKQUEST_SUBMISSION.md",
+        "TESTNET_DEPLOY.md",
+        "docker-compose.localnet.yml",
+        "services.json",
+        "index.html",
+        "dashboard/index.html",
+        "dashboard/sim_data.js",
+        "reports/simulation_report.json",
+        "reports/simulation_report.md",
+        "demo/guardnet_demo_1080p.mp4",
+    ]
+    for rel in required:
+        assert (repo_root / rel).is_file(), f"Missing HackQuest deliverable: {rel}"
+
+    hq_doc = (repo_root / "HACKQUEST_SUBMISSION.md").read_text(encoding="utf-8")
+    compose_doc = (repo_root / "docker-compose.localnet.yml").read_text(encoding="utf-8")
+    testnet_doc = (repo_root / "TESTNET_DEPLOY.md").read_text(encoding="utf-8")
+
+    # Zero stale 20-tempo / 41-test contradictions in submission packet
+    assert "--tempos 50 --seed 202612" in hq_doc
+    assert "99.95%" in hq_doc
+    assert "41/41" not in hq_doc
+    assert "--tempos 20" not in hq_doc
+    assert "--tempos 50 --seed 202612" in compose_doc
+    assert "subtensor-localnet" in compose_doc
+    assert "--tempos 50 --seed 202612" in testnet_doc
+    assert "guardnet_miner_bayesian" in testnet_doc
